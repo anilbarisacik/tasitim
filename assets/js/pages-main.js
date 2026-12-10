@@ -61,7 +61,7 @@ T.pages.index = () => {
       </form>
     </div>
     <div class="h14-art">
-      <figure class="h14-photo">${T.img(T.car('togg'), 1600)}<figcaption><b>Togg T10X</b><span>2024 · 12.600 km · ₺1.895.000</span><a href="${T.carHref(T.car('togg'))}">İlana git</a></figcaption></figure>
+      <figure class="h14-photo">${T.img(T.car('togg'), 1600)}<figcaption><span class="fc-t"><b>Togg T10X</b><span>2024 · 12.600 km · ₺1.895.000</span></span><a href="${T.carHref(T.car('togg'))}">İlana git</a></figcaption></figure>
       <div class="plate-card" aria-hidden="true"><span class="tr">TR</span><b>34 TSM 2026</b></div>
       ${T.phone('garaj', 'hero-phone')}
       <div class="h14-note" aria-hidden="true"><span class="ps-ic" style="--c:#E5484D">${ic('calendar')}</span><span><b>Muayene yaklaşıyor</b><small>12 gün kaldı · randevu al</small></span></div>

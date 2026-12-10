@@ -375,7 +375,9 @@ T.renderFooter = () => {
   T.installPrompt?.();
   if (!$('.helpdock')) {
     const seen = T.Store.get('helpSeen');
-    document.body.insertAdjacentHTML('beforeend', `<div class="helpdock">${seen ? '' : `<div class="bubble" role="status">Merhaba! Bir araç, hizmet ya da soru mu arıyorsun? <button data-help>Hemen sor</button></div>`}<button class="fab" data-help aria-label="Yardım ve arama">${ic('msg')}</button></div>`);
+    let shown = null; try { shown = sessionStorage.getItem('tsHelp'); sessionStorage.setItem('tsHelp', 1); } catch {}
+    document.body.insertAdjacentHTML('beforeend', `<div class="helpdock">${seen || shown ? '' : `<div class="bubble" role="status">Merhaba! Bir araç, hizmet ya da soru mu arıyorsun? <button data-help>Hemen sor</button></div>`}<button class="fab" data-help aria-label="Yardım ve arama">${ic('msg')}</button></div>`);
+    setTimeout(() => { const b = $('.helpdock .bubble'); if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 400); } }, 7000);
   }
 };
 T.help = () => { T.Store.set('helpSeen', 1); $('.helpdock .bubble')?.remove(); T.palette ? T.palette() : (location.href = 'sss.html'); };
