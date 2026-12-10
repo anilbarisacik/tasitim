@@ -1476,3 +1476,4 @@ img[data-photo],img[data-pq]{object-fit:cover}
 /* başlıklar dengeli bölünür */
 h1,h2,h3{text-wrap:balance}
 .checks li svg,.checks svg{color:var(--brand)}
+.story-phone{position:sticky;align-self:start}
