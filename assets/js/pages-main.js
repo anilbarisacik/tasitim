@@ -15,7 +15,7 @@ T.phoneScreens = () => {
   const top = t => `<div class="ps-status"><b>9:41</b>${sb}</div><div class="ps-head"><b>${t}</b><span class="ps-av">AY</span></div>`;
   return `
   <section class="ps" data-s="garaj">${top('Garajım')}
-    <div class="ps-plate"><span class="tr">TR</span>34 TSM 2026</div>
+    <div class="ps-plate"><span class="tr">TR</span>${esc(car.plate?.no || "34 TSM 2026")}</div>
     <div class="ps-car">${T.img(car, 640)}</div>
     <div class="ps-val"><span><small>Tahmini değer</small><b>₺1.245.000</b></span><em>▲ %2,1</em></div>
     <div class="ps-acts">${[['fuel', 'Yakıt'], ['wrench', 'Servis'], ['wallet', 'Masraf'], ['doc', 'Belge']].map(([i, t]) => `<span>${ic(i)}<small>${t}</small></span>`).join('')}</div>
