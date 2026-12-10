@@ -32,6 +32,35 @@ T.cutSVG = (c, src, title = '') => {
 };
 /* Erişilebilirlik: .field içindeki etiketi ilk form öğesine bağla */
 T.linkLabels = (root = document) => { root.querySelectorAll('.field > label:not([for])').forEach(l => { const f = l.parentElement.querySelector('input:not([type=checkbox]):not([type=radio]),select,textarea'); if (!f || f.closest('label') === l) return; if (!f.id) f.id = 'f' + Math.random().toString(36).slice(2, 8); l.htmlFor = f.id; }); };
+/* ---------- Türk plakası: fotoğraftaki plakanın üstüne perspektifle oturtulur ---------- */
+T.plateHTML = (no, { frame = false, band = 0 } = {}) => `<div class="trp${frame ? ' trp-frame' : ''}" style="--band:${band}"><div class="trp-in"><span class="trp-tr" aria-hidden="true">TR</span><span class="trp-no">${esc(no)}</span></div></div>`;
+T.homography = (w, h, q) => {
+  // (0,0),(w,0),(w,h),(0,h) -> q[0..3]; CSS matrix3d döndürür
+  const src = [[0, 0], [w, 0], [w, h], [0, h]], A = [], B = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = q[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v); }
+  for (let c = 0; c < 8; c++) { let m = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r; [A[c], A[m]] = [A[m], A[c]]; [B[c], B[m]] = [B[m], B[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; B[r] -= f * B[c]; } }
+  const [a, b, c, d, e, f, g, hh] = B.map((x, i) => x / A[i][i]);
+  return `matrix3d(${a},${d},0,${g},${b},${e},0,${hh},0,0,1,0,${c},${f},0,1)`;
+};
+T.placePlate = (img, c) => {
+  const host = img.parentElement; if (!host || !c.plate) return;
+  let ov = host.querySelector(':scope > .trp-ov');
+  if (!ov) { ov = document.createElement('div'); ov.className = 'trp-ov'; ov.setAttribute('aria-hidden', 'true'); ov.innerHTML = T.plateHTML(c.plate.no, c.plate); host.appendChild(ov); if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; }
+  const show = img.dataset.plateSrc && img.currentSrc.split('?')[0] === img.dataset.plateSrc.split('?')[0] && img.naturalWidth;
+  ov.hidden = !show; if (!show) return;
+  const cs = getComputedStyle(img), iw = img.naturalWidth, ih = img.naturalHeight, cw = img.clientWidth, ch = img.clientHeight;
+  const fit = cs.objectFit, s = fit === 'contain' ? Math.min(cw / iw, ch / ih) : fit === 'fill' ? null : Math.max(cw / iw, ch / ih);
+  const rw = s ? iw * s : cw, rh = s ? ih * s : ch;
+  const pos = cs.objectPosition.split(' ').map((v, i) => v.endsWith('%') ? parseFloat(v) / 100 * ((i ? ch - rh : cw - rw)) : parseFloat(v) || 0);
+  const ox = img.offsetLeft + pos[0], oy = img.offsetTop + pos[1];
+  const q = c.plate.q.map(([fx, fy]) => [ox + fx * rw, oy + fy * rh]);
+  const el = ov.firstElementChild, W = 520, H = c.plate.frame ? 200 : Math.round(110 / (1 - (c.plate.band || 0)));
+  el.style.width = W + 'px'; el.style.height = H + 'px';
+  el.style.transform = T.homography(W, H, q);
+  const span = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]); ov.style.setProperty('--px', span);
+};
+T._plateRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => es.forEach(e => { const c = T.car(e.target.dataset.photo); if (c) T.placePlate(e.target, c); })) : null;
 T.useCutouts = false; // V16: gerçek fotoğraflar arka planlarıyla kullanılır
 T.hydratePhotos = () => {
   $$('img[data-photo]:not([data-h]),img[data-pq]:not([data-h]),[data-photo-bg]:not([data-h])').forEach(async el => {
@@ -51,7 +80,10 @@ T.hydratePhotos = () => {
         if (el.parentElement && c.tint) el.parentElement.style.setProperty('--tint', c.tint);
         el.replaceWith(s); return;
       }
-      else { el.onload = () => el.classList.add('ok'); el.src = p.src; if (p.author) el.title = `Fotoğraf: ${p.author} · ${p.license} (Wikimedia Commons)`; }
+      else {
+        if (c.plate && el.tagName === 'IMG') { el.dataset.plateSrc = p.src; el.addEventListener('load', () => T.placePlate(el, c)); T._plateRO?.observe(el); }
+        el.onload = () => el.classList.add('ok'); el.src = p.src; if (p.author) el.title = `Fotoğraf: ${p.author} · ${p.license} (Wikimedia Commons)`;
+      }
       el.dispatchEvent(new CustomEvent('photo', { detail: p }));
     } catch { el.closest('.car-media,.gallery')?.classList.add('no-photo'); }
   });
