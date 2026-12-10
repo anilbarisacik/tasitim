@@ -55,8 +55,11 @@ T.placePlate = (img, c) => {
   const pos = cs.objectPosition.split(' ').map((v, i) => v.endsWith('%') ? parseFloat(v) / 100 * ((i ? ch - rh : cw - rw)) : parseFloat(v) || 0);
   const ox = img.offsetLeft + pos[0], oy = img.offsetTop + pos[1];
   const q = c.plate.q.map(([fx, fy]) => [ox + fx * rw, oy + fy * rh]);
-  const el = ov.firstElementChild, W = 520, H = c.plate.frame ? 200 : Math.round(110 / (1 - (c.plate.band || 0)));
+  const el = ov.firstElementChild, W = 520, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const asp = (d(q[0], q[3]) + d(q[1], q[2])) / Math.max(1, d(q[0], q[1]) + d(q[3], q[2]));
+  const H = c.plate.frame ? Math.max(118, Math.round(W * asp)) : Math.round(110 / (1 - (c.plate.band || 0)));
   el.style.width = W + 'px'; el.style.height = H + 'px';
+  if (c.plate.frame) el.firstElementChild.style.top = Math.round((H - 110) / 2) + 'px';
   el.style.transform = T.homography(W, H, q);
   const span = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]); ov.style.setProperty('--px', span);
 };
