@@ -2,6 +2,12 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V22: iPhone 17 Pro Max, Türk plakaları, plaka alanı
+
+- Telefon maketleri iPhone 17 Pro Max oranlarında (78,0 × 163,4 mm → 300 × 628 px): Deep Blue alüminyum çerçeve, Dynamic Island, yan tuşlar ve Camera Control, gerçek durum çubuğu simgeleri.
+- 8 fotoğraftaki Alman/boş plakaların köşeleri ölçüldü; Türk plakası (TR mavi şerit) perspektif dönüşümüyle (matrix3d) birebir üstüne oturtuluyor. Plakalar ilanın şehrine göre: 06, 16, 35, 34, 07, 42. BMW fotoğrafında ön plaka yok.
+- Plaka giriş alanı gerçek TR plakası görünümünde: yazarken otomatik boşluk, il kodundan il adı (81 il), geçerlilik onayı, hatalıda sarsılma.
+
 ## V21: gerçek fotoğraflarla canlı kontrol
 
 - Site GitHub Pages’te yayında: https://anilbarisacik.github.io/tasitim/ (depo: anilbarisacik/tasitim, gh-pages dalı).
