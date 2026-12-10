@@ -1,0 +1,135 @@
+# Taşıtım V12
+
+Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
+
+## V20: hata ve erişilebilirlik taraması
+
+- 44 sayfa × masaüstü/telefon × giriş yapılmış/yapılmamış: kırık bağlantı, konsol hatası, eksik etiket, taşma, "undefined/NaN" metni yok.
+- axe-core (WCAG 2 A/AA) ile 44 sayfada ihlal kalmadı: düşük kontrastlı metinler koyulaştırıldı, form etiketleri otomatik bağlanıyor, harita işaretçilerine ad verildi.
+- Hata: başlıktaki Bireysel/Kurumsal düğmesi `.seg` sınıfını paylaştığı için 6 sayfadaki seçim düğmeleri telefonda gizleniyordu; `.nseg` ile ayrıldı.
+
+## V19: fotoğraf mozaiği
+
+- Ana sayfada "Haftanın seçkileri": büyük Range Rover Sport vitrini (yazı solda, fotoğraf sağda, araç kesilmeden) ve altında üç ilan kartı.
+- İlan kartlarında cam efektli rozetler, üzerine gelince yumuşak gölge ve fotoğraf yakınlaşması, daha belirgin fiyat.
+
+## V18: boşluk düzeni
+
+- Tüm sayfalarda tek boşluk ritmi; aynı zemindeki ardışık bölümlerde çift boşluk kaldırıldı.
+- Kayan telefon bölümündeki 440 px’lik boşluklar giderildi; içerik ile alt bilgi arası kısaldı.
+- Masaüstü, tablet ve telefonda 130/90 px’ten büyük boş alan kalmadığı otomatik ölçümle doğrulandı.
+
+## V17: iç sayfalar
+
+- İlan listesi: sade başlık, hızlı filtre etiketleri, yapışkan filtre sütunu, telefonda açılır filtre.
+- İlan detayı: temel bilgi şeridi, iki sütunlu özellik listesi, toparlanmış işlem düğmeleri.
+- Hizmet sayfalarının başlığı sadeleşti; köşe kırpması nedeniyle kesilen ilk harfler düzeltildi.
+- Ana sayfada tek açılış hareketi (hareket azaltma tercihine uyar).
+
+## V16: gerçek fotoğraflar
+
+- Arka planı kesilmiş siluetler kaldırıldı; tüm araçlar Wikimedia Commons fotoğraflarıyla, kendi arka planlarıyla görünür (`T.useCutouts = false`).
+- Her fotoğrafın kadrajı 16:10 ilan kartı, telefon ekranı ve tanıtım kartları için tek tek ayarlandı.
+- Ana sayfada Togg T10X fotoğrafı ve üstüne binen uygulama ekranı.
+
+## V15: renk katmanı
+
+- Kahraman alanında renkli halka, mavi ana düğmeler, renkli telefon ekranları.
+- Adım adım rengi değişen telefon arka planı, renkli hizmet kartları ve kaynak etiketleri.
+- Lacivert-mor kurumsal bölüm, degrade kapanış kartı, renk tonlu ilan kartları.
+
+## V14: sade, ürün odaklı tasarım
+
+- Beyaz zemin, siyah düğmeler, Figtree yazı tipi; anahtar sözcüklerde pastel vurgu.
+- İki katlı menü: Bireysel / Kurumsal seçimi ve açılır hizmet menüleri.
+- Ana sayfa:
+  - Telefon maketiyle uygulamanın gerçek ekranları (garaj, yakıt, servis, satış).
+  - Kayarken ekranı değişen telefon bölümü.
+  - Canlı kur şeridi ve pastel kupon kartları (gerçek kupon kodları).
+  - Filo özeti, tek satırlık güven notu ve sade alt bilgi.
+- Telefonda alt menü sadeleştirildi.
+
+## V13: ferah pazar yeri tasarımı
+
+- Beyaz, ferah bir düzen: Inter Tight yazı tipi, gölge yerine ince çizgiler.
+- Ana sayfa yeniden kuruldu:
+  - Üç sahneli vitrin: kaydırılabilir, oklu, kendi kendine ilerliyor, hareket azaltma tercihine uyuyor.
+  - Vitrine binen arama paneli: Araç al, Araç sat, Değerleme ve Servis sekmeleri.
+  - Sekmeli ilan şeridi, marka şeridi ve üç tanıtım kartı.
+  - Canlı kredi hesaplayıcı (finansman sayfasına değerleri taşır).
+  - Taşıtım Puan kampanya alanı ve hizmetler.
+  - Kategorili sıkça sorulan sorular, rehberler ve bülten.
+- Sitenin üst kısmı sadeleştirildi: düz menü, "Randevu sorgula", Giriş ve Kayıt ol.
+- Sitenin alt kısmı açık renk oldu; uygulama yükleme düğmeleri ve sağ altta yardım düğmesi eklendi.
+- İlan kartları: şehir etiketi, "marka + ince model" başlığı ve sade bilgi satırı.
+
+## Çalıştırma
+
+- **Hızlı:** `index.html` dosyasını tarayıcıda açın.
+- **Önerilen:** Siteyi bir web sunucusundan açın. "Konumumu kullan", uygulama olarak yükleme (PWA) ve çevrimdışı çalışma yalnızca `https` ya da `localhost` üzerinde çalışır.
+  ```bash
+  cd tasitim
+  python3 -m http.server 8080   # → http://localhost:8080
+  ```
+- **Yayın:** Klasörü olduğu gibi Netlify, Vercel, GitHub Pages, Cloudflare Pages veya herhangi bir statik sunucuya yükleyin. Derleme adımı yoktur.
+
+## Bağlı açık API'ler (anahtarsız)
+
+| Servis | Nerede |
+|---|---|
+| Wikimedia Commons | Katalogdaki 9 aracın fotoğrafları elle seçildi (Alexander Migl, Alexander-93, Vauxford, Tokumeigakarinoaoshima; CC BY-SA / CC0), her birine ayrı kırpma ve ortak renk ayarı uygulandı. Kullanıcı ilanlarında model fotoğrafı Wikipedia'dan bulunur. |
+| OpenStreetMap Overpass | Şarj istasyonu, akaryakıt, servis, lastikçi, yedek parça, yıkama, otopark, kiralama ofisi ve TÜVTÜRK istasyonları |
+| OSM harita karoları ve Leaflet | Tüm haritalar |
+| Nominatim | Adres arama ve konumdan adres bulma |
+| NHTSA vPIC | Şasi (VIN) çözümleme, marka ve model önerileri |
+| NHTSA Recalls / Complaints / NCAP | Geri çağırma kayıtları, kronik arıza şikâyetleri, çarpışma testi yıldızları |
+| EPA FuelEconomy.gov | Resmî tüketim, menzil ve CO₂ değerleri |
+| Truncgil Finans → Frankfurter (ECB) | Canlı döviz ve gram altın (biri yanıt vermezse diğerine geçer) |
+| TCMB EVDS *(isteğe bağlı)* | Taşıt kredisi faizi. Anahtar *Hesabım › Ayarlar* bölümünden girilir |
+| TürkiyeAPI | 81 il, ilçeler ve koordinatlar |
+| Nager.Date | Türkiye resmî tatilleri (bu günlerde randevu verilmez) |
+| Open-Meteo | Hava durumu ve "yıkama için en uygun gün" önerisi |
+| OSRM | Şehirler arası gerçek sürüş mesafesi ve süresi |
+
+API yanıtları önbelleğe alınır. Bir servis yanıt vermezse sayfa çökmez; kullanıcıya açık bir mesaj gösterilir.
+
+## Stüdyo görselleri
+
+Katalogdaki 9 aracın arka planı, seçilen Wikimedia Commons fotoğraflarından yapay zekâ ile temizlendi. Her aracın vektör silüeti `assets/js/cutouts.js` dosyasında saklanıyor. Site, fotoğrafı Commons'tan çekip bu silüete göre kesiyor ve aracı renkli bir stüdyo zemininde gölgesiyle gösteriyor. Fotoğrafçı ve lisans bilgisi korunuyor.
+
+## Kendi sunucunuzu bağlama
+
+Tüm kullanıcı verileri `assets/js/api.js` içindeki tek bir katmandan geçer. Bu veriler: hesap, ilan, randevu, garaj, yakıt günlüğü, gider, sipariş, teklif, mesaj, puan ve kupon kayıtlarıdır.
+
+```js
+T.API.config.baseUrl = 'https://api.sirketiniz.com';
+T.API.config.token   = '<JWT>';
+```
+
+Bu ayar yapıldığında aynı çağrılar REST uç noktalarına gider:
+- `GET /{koleksiyon}`
+- `POST /{koleksiyon}`
+- `PATCH /{koleksiyon}/{id}`
+- `DELETE /{koleksiyon}/{id}`
+
+Ayar yapılmazsa veriler kullanıcının tarayıcısında (`localStorage`) tutulur.
+
+## Dosya yapısı
+
+```
+index.html, araclar.html, arac-*.html …   44 sayfa
+assets/css/site.css                        tek tasarım sistemi (açık ve koyu tema)
+assets/js/data.js                          hizmetler, katalog, rehberler, parçalar
+assets/js/api.js                           veri katmanı + tüm harici API'ler
+assets/js/core.js                          başlık, menü, arama (Ctrl K), bildirim, hesap, kupon/puan
+assets/js/pages-*.js                       sayfa modülleri
+manifest.webmanifest, sw.js                PWA ve çevrimdışı önbellek
+```
+
+## Bilinçli sınırlar
+
+- **Katalog:** Katalogdaki 9 ilan örnektir. Kullanıcıların açtığı ilanlar gerçek kayıt olarak yayınlanır.
+- **Değerleme:** Model tabanlı bir tahmindir. Canlı ilan piyasası verisiyle beslenmez; Türkiye'de bunun için açık bir API yoktur.
+- **Türkiye'ye özel kayıtlar:** TRAMER, e-Devlet ve TÜVTÜRK açık API sunmaz. İlgili sayfalarda resmî kanallara bağlantı verilir.
+- **Yakıt fiyatları ve indirimleri:** Akaryakıt pompa fiyatları için açık bir API yoktur, kullanıcı fiyatı kendisi girer. Yakıt indirimleri bir akaryakıt markasıyla anlaşma gerektirir; kampanya altyapısı (`campaigns`) hazırdır.
+- **Ödeme:** Hiçbir yerde kart bilgisi alınmaz.

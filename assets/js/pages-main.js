@@ -1,0 +1,457 @@
+/* Taşıtım — ana sayfa, araçlar, araç detayı, karşılaştırma, hesap ve kurumsal sayfalar */
+'use strict';
+T.pages = T.pages || {};
+(() => {
+const { $, $$, esc, ic, tl, num, fdate, ago, qs, debounce, todayISO, formData } = T;
+
+/* ===================== ANA SAYFA ===================== */
+/* Telefon maketi: uygulamanın gerçek ekranlarını HTML ile çizer */
+T.phone = (screen, extra = '') => `<div class="phone14 ${extra}" aria-hidden="true"><div class="ph-notch"></div><div class="ph-scr" data-screen="${screen}">${T.phoneScreens()}</div></div>`;
+T.phoneScreens = () => {
+  const car = T.car('toyota'), rows = (l) => l.map(([i, a, b, c]) => `<div class="ps-row"><span class="ps-ic" style="--c:${c}">${ic(i)}</span><span><b>${a}</b><small>${b}</small></span>${ic('right')}</div>`).join('');
+  const bar = `<div class="ps-tab">${['car', 'search', 'garage', 'wallet', 'user'].map((i, n) => `<span class="${n === 2 ? 'on' : ''}">${ic(i)}</span>`).join('')}</div>`;
+  const top = t => `<div class="ps-status"><b>9:41</b><span>●●● ▮</span></div><div class="ps-head"><b>${t}</b><span class="ps-av">AY</span></div>`;
+  return `
+  <section class="ps" data-s="garaj">${top('Garajım')}
+    <div class="ps-plate"><span class="tr">TR</span>34 TSM 2026</div>
+    <div class="ps-car">${T.img(car, 640)}</div>
+    <div class="ps-val"><span><small>Tahmini değer</small><b>₺1.245.000</b></span><em>▲ %2,1</em></div>
+    <div class="ps-acts">${[['fuel', 'Yakıt'], ['wrench', 'Servis'], ['wallet', 'Masraf'], ['doc', 'Belge']].map(([i, t]) => `<span>${ic(i)}<small>${t}</small></span>`).join('')}</div>
+    <div class="ps-list">${rows([['calendar', 'Muayene', '12 gün kaldı', '#E5484D'], ['shield', 'Kasko', '38 gün kaldı', '#2B3CFF'], ['coins', 'MTV 1. taksit', '31 Ocak', '#0F9D58']])}</div>${bar}</section>
+  <section class="ps" data-s="yakit">${top('Yakıt')}
+    <div class="ps-big"><small>Son 30 gün ortalaması</small><b>6,3 <i>L/100 km</i></b></div>
+    <div class="ps-chart">${[52, 64, 48, 70, 58, 44, 61, 55].map(h => `<i style="height:${h}%"></i>`).join('')}</div>
+    <div class="ps-list">${rows([['fuel', '42,1 L · ₺1.893', 'Opet, Kadıköy · dün', '#0EA5E9'], ['fuel', '38,6 L · ₺1.737', 'Shell, Ataşehir · 9 gün önce', '#0EA5E9'], ['route', 'Ankara rotası', '453 km · ₺1.290 yakıt', '#7C4DFF']])}</div>${bar}</section>
+  <section class="ps" data-s="servis">${top('Servis randevusu')}
+    <div class="ps-sub">Periyodik bakım · Ataşehir</div>
+    <div class="ps-days">${['Pzt 14', 'Sal 15', 'Çar 16', 'Per 17'].map((d, n) => `<span class="${n === 1 ? 'on' : ''}">${d.replace(' ', '<b>')}</b></span>`).join('')}</div>
+    <div class="ps-slots">${['09:00', '10:30', '11:00', '13:30', '15:00', '16:30'].map((t, n) => `<span class="${n === 2 ? 'on' : n === 4 ? 'off' : ''}">${t}</span>`).join('')}</div>
+    <div class="ps-sum"><span>İşçilik</span><b>₺2.400</b></div><div class="ps-sum"><span>SERVIS20 kuponu</span><b class="g">−₺480</b></div>
+    <div class="ps-btn">Randevuyu onayla</div>${bar}</section>
+  <section class="ps" data-s="sat">${top('Aracını sat')}
+    <div class="ps-big"><small>Corolla 1.5 · 2021 · 58.000 km</small><b>₺1,18 – 1,31 mn</b></div>
+    <div class="ps-range"><i></i><span style="left:58%"></span></div>
+    <div class="ps-list">${rows([['eye', '1.284 görüntülenme', 'Son 7 gün', '#2B3CFF'], ['msg', '6 yeni mesaj', '2 teklif bekliyor', '#E5484D'], ['calendar', 'Test sürüşü', 'Cumartesi 11:00', '#0F9D58']])}</div>
+    <div class="ps-btn">Teklifleri gör</div>${bar}</section>`;
+};
+
+T.pages.index = () => {
+  const cars = T.allCars();
+  const pastel = ['#FFD5DE', '#D3DAFF', '#C6F0DA', '#FFE7A0', '#E2D4FF'], icons = { HOSGELDIN: 'star', YIKAMA150: 'drop', EKSPERTIZ10: 'shield', PARCA250: 'gear', SERVIS20: 'wrench' };
+  const where = { HOSGELDIN: 'Tüm hizmetler', YIKAMA150: 'Yıkama', EKSPERTIZ10: 'Ekspertiz', PARCA250: 'Yedek parça', SERVIS20: 'Servis' };
+  const link = { HOSGELDIN: 'cuzdan.html', YIKAMA150: 'yikama.html', EKSPERTIZ10: 'ekspertiz.html', PARCA250: 'yedek-parca.html', SERVIS20: 'servis.html' };
+  const story = [
+    ['garaj', 'Plakanı ekle, gerisini <mark class="hl b">Taşıtım</mark> hatırlasın.', 'Muayene, kasko, MTV ve lastik dönemi yaklaşınca bildirim gelir. Aracının tahmini değeri her ay güncellenir.', 'garaj.html', 'Garajımı aç'],
+    ['yakit', 'Her depoda ne harcadığını <mark class="hl y">gör</mark>.', 'Yakıt alımlarını kaydet, 100 km’de kaç litre yaktığını takip et. Rota planla, yolculuğun yakıt maliyetini önceden bil.', 'yakit.html', 'Yakıt hesabı'],
+    ['servis', 'Servis randevusu <mark class="hl g">iki dokunuşla</mark>.', 'Şehrini ve işlemi seç, boş saatleri gör, kuponunu uygula. Randevun takvimine eklenir, bir gün önce hatırlatılır.', 'servis.html', 'Randevu al'],
+    ['sat', 'Aracını sat, teklifleri <mark class="hl r">tek ekranda</mark> topla.', 'Fiyat aralığını öğren, dört adımda ilana çık. Mesajlar, teklifler ve test sürüşü talepleri aynı yerde.', 'arac-sat.html', 'İlan ver']
+  ];
+  const fcol = ['#2B3CFF', '#10B981', '#F59E0B', '#7C4DFF', '#0EA5E9', '#22C55E', '#FF5A4E', '#E5408A'];
+  const feats = [['search', 'Araç bul', 'Filtrele, karşılaştır, kaydettiğin aramalara haber al.', 'araclar.html'], ['chart', 'Değerini öğren', 'Model, yıl ve kilometreyle fiyat aralığı.', 'degerleme.html'], ['coins', 'Kredi hesapla', 'Taksiti vergileriyle, toplam maliyetiyle gör.', 'finansman.html'], ['umbrella', 'Kasko karşılaştır', 'Üç teminat seviyesinde teklif al.', 'sigorta.html'], ['shield', 'Ekspertiz', 'Paketini ve saatini seç, raporunu hesabında sakla.', 'ekspertiz.html'], ['bolt', 'Şarj noktaları', 'Yakındaki istasyonlar canlı haritada.', 'sarj.html'], ['truck', 'Yol yardım', 'Konumunu paylaş, çekiciyi çağır.', 'yol-yardim.html'], ['key', 'Kirala', 'Günlük, haftalık ya da aylık abonelik.', 'kiralama.html']];
+
+  $('#app').innerHTML = `
+  <section class="h14"><div class="wrap h14-grid">
+    <div class="h14-txt">
+      <h1>Arabanın her işi, tek uygulamada.</h1>
+      <p class="h14-lead">Aracını <mark class="hl r">al, sat, değerle</mark>; kredisini ve kaskosunu karşılaştır. Garajına eklediğin aracın <mark class="hl y">muayenesini, masrafını, yakıtını</mark> tek yerden takip et, her işlemde <mark class="hl g">Taşıtım Puan</mark> kazan.</p>
+      <form class="plate14" id="plate-form" novalidate>
+        <label for="plate-in">Plakanla başla</label>
+        <div class="plate14-row"><div class="plate14-in"><span class="tr">TR</span><input id="plate-in" name="plate" autocomplete="off" spellcheck="false" maxlength="11" placeholder="34 ABC 123" aria-describedby="plate-msg"></div><button class="btn btn-accent btn-lg" type="submit">Garajıma ekle</button></div>
+        <p class="plate-msg" id="plate-msg">Ücretsiz. Plakan yalnızca senin hesabında görünür.</p>
+      </form>
+    </div>
+    <div class="h14-art">
+      <figure class="h14-photo">${T.img(T.car('togg'), 1600)}<figcaption><b>Togg T10X</b><span>2024 · 12.600 km · ₺1.895.000</span><a href="${T.carHref(T.car('togg'))}">İlana git</a></figcaption></figure>
+      <div class="plate-card" aria-hidden="true"><span class="tr">TR</span><b>34 TSM 2026</b></div>
+      ${T.phone('garaj', 'hero-phone')}
+      <div class="h14-note" aria-hidden="true"><span class="ps-ic" style="--c:#E5484D">${ic('calendar')}</span><span><b>Muayene yaklaşıyor</b><small>12 gün kaldı · randevu al</small></span></div>
+    </div>
+  </div>
+  <div class="wrap h14-strip"><div class="tick" id="ticker" aria-label="Güncel kurlar"><div class="tick-in"></div></div>
+    <div class="h14-apps"><button class="appb" data-install>${ic('download')}<span><small>Ücretsiz</small><b>Telefonuna yükle</b></span></button><a class="appb" href="hakkimizda.html#mobil">${ic('apple')}<span><small>App Store · Google Play</small><b>Yakında</b></span></a></div></div>
+  </section>
+
+  <section class="s14 mosaic14"><div class="wrap">
+    <div class="head14"><div><h2>Haftanın seçkileri</h2><p class="lead14">Ekspertizli, şasi geçmişi sorgulanmış Taşıtım Select ilanlarından seçtiklerimiz.</p></div><a class="btn btn-outline" href="select.html">Tüm Select ilanları</a></div>
+    <div class="mosaic">${['rr-sport', 'mercedes', 'togg', 'tesla'].map((id, i) => { const c = T.car(id); return `<a class="m-tile ${i ? '' : 'big'}" href="${T.carHref(c)}"><span class="m-ph">${T.img(c, i ? 960 : 1600, `loading="lazy" style="object-position:${i ? c.crop : '55% 60%'}"`)}</span><span class="m-cap"><span class="m-tags">${c.select ? `<i>${ic('shield')} Select</i>` : ''}${c.tramer === 0 ? '<i>Hasar kaydı yok</i>' : ''}</span><b>${esc(c.brand)} ${esc(c.model)}</b><small>${esc(c.trim || '')} · ${c.year} · ${num(c.km)} km</small><strong>${tl(c.price)}</strong>${i ? '' : '<em class="m-go">İlanı incele</em>'}</span></a>`; }).join('')}</div>
+  </div></section>
+
+  <section class="s14 buy14"><div class="wrap two14">
+    <div><h2>Alırken de, satarken de aynı hesap.</h2>
+      <p class="lead14">İlanları karşılaştır, şasi numarasını sorgula, <mark class="hl b">ekspertiz randevunu</mark> buradan al. Satarken fiyat aralığını gör, ilanını dakikalar içinde yayınla. <mark class="hl r">İlan vermek ücretsiz.</mark></p>
+      <div class="trio">${[['Al', 'Gerçek fotoğraflı ilanlar, güvenlik puanı ve geri çağırma kontrolü.', 'araclar.html'], ['Değerle', 'Model, yıl ve kilometreye göre bugünkü fiyat aralığı.', 'degerleme.html'], ['Sat', 'Dört adımda ilan, teklifler ve mesajlar tek ekranda.', 'arac-sat.html']].map(([t, d, h]) => `<a href="${h}"><h3>${t}</h3><p>${d}</p></a>`).join('')}</div>
+      <a class="btn btn-accent btn-lg mt-lg" href="araclar.html">İlanlara göz at</a></div>
+    <div class="fan" aria-hidden="true">${['bmw', 'tesla', 'clio'].map((id, i) => { const c = T.car(id); return `<div class="fan-card f${i}"><div class="fan-ph" style="--tint:${T.tintOf(c)}">${T.img(c, 640, 'loading="lazy"')}</div><b>${esc(c.brand)} <span>${esc(c.model)}</span></b><small>${c.year} · ${num(c.km)} km</small><strong>${tl(c.price)}</strong></div>`; }).join('')}</div>
+  </div></section>
+
+  <section class="s14 tint14"><div class="wrap">
+    <div class="head14"><div><h2>Kampanyalar</h2><p class="lead14">Kupon kodunu ödeme adımında yaz, indirim anında düşsün. <mark class="hl y">Puanların</mark> her işlemde birikir.</p></div>
+      <div class="arrows"><button data-cp="-1" aria-label="Önceki kampanyalar">${ic('left')}</button><button data-cp="1" aria-label="Sonraki kampanyalar">${ic('right')}</button></div></div>
+    <div class="cps" id="cps">${T.COUPONS.map((c, i) => `<a class="cp" href="${link[c.code]}" style="--p:${pastel[i % pastel.length]}">
+      <div class="cp-art"><span class="cp-ic">${ic(icons[c.code] || 'tag')}</span><span class="cp-amt">${c.pct ? '%' + c.pct : '₺' + c.amt}</span></div>
+      <div class="cp-body"><small class="cp-cat">${ic('tag')}${where[c.code]}</small><b>${esc(c.title)}</b><p>${esc(c.desc)}${c.min && !c.desc.includes('₺') ? `. En az ${tl(c.min)}` : ''}.</p><code>${c.code}</code></div></a>`).join('')}
+      <a class="cp" href="cuzdan.html" style="--p:#CDEBFF"><div class="cp-art"><span class="cp-ic">${ic('wallet')}</span><span class="cp-amt">250</span></div><div class="cp-body"><small class="cp-cat">${ic('tag')}Taşıtım Puan</small><b>Hoş geldin puanı</b><p>Hesap açınca 250 puan, garajına araç ekleyince 100 puan daha.</p><code>Otomatik</code></div></a>
+    </div>
+    <p class="fine14">${ic('info')} Kuponlar hesap başına bir kez kullanılır. Akaryakıt indirim ortaklıkları henüz yayında değil; başladığında Cüzdan’da duyurulur.</p>
+  </div></section>
+
+  <section class="s14"><div class="wrap">
+    <div class="head14"><div><h2>Satılık araçlar</h2><p class="lead14">Seçili ilanlar. Tamamı için listeyi aç.</p></div><a class="btn btn-outline" href="araclar.html">Tüm ilanlar (${cars.length})</a></div>
+    <div class="rail">${cars.slice(0, 8).map(T.carCard).join('')}</div>
+  </div></section>
+
+  <section class="s14 story"><div class="wrap story-grid">
+    <div class="story-phone" data-k="garaj">${T.phone('garaj')}</div>
+    <div class="story-steps">${story.map(([k, h, p, href, cta], n) => `<div class="step14 ${n ? '' : 'on'}" data-k="${k}"><h2>${h}</h2><p class="lead14">${p}</p><a class="btn btn-accent" href="${href}">${cta}</a><div class="step-ph" data-k="${k}">${T.phone(k)}</div></div>`).join('')}</div>
+  </div></section>
+
+  <section class="s14 trust"><div class="wrap">
+    <h2>Bilgin senin elinde.</h2>
+    <p class="lead14">Garaj kayıtların, ilanların ve randevuların bu sürümde yalnızca senin cihazında saklanır; istediğin an dışa aktarır ya da silersin. Teknik bilgiler resmî açık kaynaklardan gelir: harita OpenStreetMap’ten, şasi ve geri çağırma kayıtları NHTSA’dan, kurlar Truncgil Finans’tan.</p>
+    <div class="srcs">${[['OpenStreetMap', '#22C55E'], ['NHTSA', '#2B3CFF'], ['EPA', '#0EA5E9'], ['Truncgil Finans', '#F59E0B'], ['Open-Meteo', '#7C4DFF'], ['Wikimedia Commons', '#E5408A']].map(([n, c]) => `<span style="--c:${c}"><i></i>${n}</span>`).join('')}</div>
+    <a class="link" href="photo-credits.html">Tüm veri kaynakları ve lisanslar</a>
+  </div></section>
+
+  <section class="s14"><div class="wrap">
+    <div class="head14 center"><div><h2>Tek uygulamada her şey</h2><p class="lead14">Aracına dair 25 hizmetten en çok kullanılanlar.</p></div></div>
+    <div class="feats">${feats.map(([i, t, d, h], n) => `<a href="${h}" style="--c:${fcol[n]}"><span class="f-ic">${ic(i)}</span><h3>${t}</h3><p>${d}</p></a>`).join('')}</div>
+    <div class="center mt-lg"><button class="btn btn-outline btn-lg" data-drawer>25 hizmetin hepsi</button></div>
+  </div></section>
+
+  <section class="s14 corp14"><div class="wrap two14">
+    <div><h2>Şirket araçların için Taşıtım Kurumsal.</h2>
+      <p class="lead14">Filonun muayene, sigorta ve bakım tarihlerini tek tabloda izle. Galeriler için <mark class="hl b">Taşıtım Pro</mark> ile ilanlarını toplu yönet, teklifleri ekibinle paylaş.</p>
+      <div class="row mt-lg" style="gap:12px;flex-wrap:wrap"><a class="btn btn-accent btn-lg" href="filo.html">Filo yönetimi</a><a class="btn btn-outline btn-lg" href="pro.html">Galeriler için Pro</a></div></div>
+    <div class="fleet" aria-hidden="true"><div class="fleet-h"><b>Filo · 24 araç</b><small>Bu ay</small></div>
+      ${[['34 FLT 104', 'Muayene', '6 gün', 'r'], ['06 FLT 221', 'Kasko yenileme', '14 gün', 'y'], ['35 FLT 087', 'Periyodik bakım', '21 gün', 'b'], ['34 FLT 330', 'Lastik değişimi', 'Kasım', 'g']].map(([pl, t, d, c]) => `<div class="fleet-r"><span class="fl-pl">${pl}</span><span>${t}</span><mark class="hl ${c}">${d}</mark></div>`).join('')}
+      <div class="fleet-f"><span><small>Aylık yakıt</small><b>₺184.320</b></span><span><small>Ortalama</small><b>7,1 L</b></span><span><small>Açık iş</small><b>5</b></span></div></div>
+  </div></section>
+
+  <section class="s14 final14"><div class="wrap"><div class="final-card"><h2>Hesabını saniyeler içinde aç.</h2><p class="lead14">Ücretsiz hesap aç, 250 puanla başla.</p><button class="btn btn-light btn-lg" data-register>Hesap aç</button></div></div></section>`;
+
+  /* plaka */
+  const pf = $('#plate-form'), pin = $('#plate-in'), msg = $('#plate-msg');
+  pin.addEventListener('input', () => { const p = pin.selectionStart; pin.value = pin.value.toLocaleUpperCase('tr').replace(/[^0-9A-ZÇĞİÖŞÜ ]/g, ''); pin.setSelectionRange(p, p); msg.classList.remove('err'); msg.textContent = 'Ücretsiz. Plakan yalnızca senin hesabında görünür.'; });
+  pf.onsubmit = e => {
+    e.preventDefault(); const m = pin.value.replace(/\s/g, '').match(/^(0[1-9]|[1-7][0-9]|8[01])([A-ZÇĞİÖŞÜ]{1,3})(\d{2,5})$/);
+    if (!m) { msg.textContent = 'Plakayı il kodu, harf ve rakamlarla yaz. Örnek: 34 ABC 123'; msg.classList.add('err'); pin.focus(); return; }
+    location.href = 'garaj.html?ekle=1&plaka=' + encodeURIComponent(`${m[1]} ${m[2]} ${m[3]}`);
+  };
+
+  /* kurlar */
+  T.ext.fx().then(r => {
+    const it = [['Dolar', r.USD, r.change?.USD], ['Euro', r.EUR, r.change?.EUR], ['Sterlin', r.GBP, null]].filter(x => x[1] > 0).map(([n, v, c]) => `<span><b>${n}</b>${Number.isFinite(c) ? `<em class="${c < 0 ? 'dn' : 'up'}">${c < 0 ? '▼' : '▲'} ${Math.abs(c).toFixed(2).replace('.', ',')}</em>` : ''}<i>Satış</i>₺${v.toFixed(2).replace('.', ',')}</span>`);
+    if (r.GOLD > 0) it.push(`<span><b>Gram altın</b><i>Satış</i>₺${num(Math.round(r.GOLD))}</span>`);
+    if (!it.length) throw 0;
+    $('#ticker .tick-in').innerHTML = it.join('') + it.join('');
+  }).catch(() => $('#ticker').classList.add('empty'));
+
+  /* kampanya kaydırma */
+  $('.arrows').onclick = e => { const b = e.target.closest('[data-cp]'); if (!b) return; const el = $('#cps'); el.scrollBy({ left: +b.dataset.cp * (el.querySelector('.cp').offsetWidth + 20), behavior: 'smooth' }); };
+
+  /* kayan telefon: görünen adıma göre ekran değişir */
+  const scr = $('.story-phone .ph-scr');
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { scr.dataset.screen = e.target.dataset.k; $('.story-phone').dataset.k = e.target.dataset.k; $$('.step14').forEach(s => s.classList.toggle('on', s === e.target)); } }), { rootMargin: '-45% 0px -45% 0px' });
+  $$('.step14').forEach(s => io.observe(s));
+  T.installPrompt();
+};
+
+/* PWA yükleme */
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+T.installPrompt = () => $$('[data-install]').forEach(b => b.onclick = async () => {
+  if (deferredInstall) { deferredInstall.prompt(); const r = await deferredInstall.userChoice; T.toast(r.outcome === 'accepted' ? 'Taşıtım yüklendi' : 'Yükleme iptal edildi'); deferredInstall = null; return; }
+  T.modal('Uygulamayı yükle', `<p>Tarayıcının menüsünden yükleyebilirsin:</p><ul class="muted"><li><b>Android / Chrome:</b> ⋮ menü › <i>Uygulamayı yükle</i> veya <i>Ana ekrana ekle</i></li><li><b>iPhone / Safari:</b> Paylaş ${ic('share', 'tiny')} › <i>Ana Ekrana Ekle</i></li><li><b>Bilgisayar / Chrome, Edge:</b> adres çubuğundaki yükle simgesi</li></ul>${location.protocol === 'file:' ? T.note('Yükleme için site bir web sunucusundan (https) açılmalıdır. Dosyadan açıldığında tarayıcılar kurulum sunmaz.', true) : ''}`);
+});
+
+/* ===================== ARAÇLAR ===================== */
+T.pages.araclar = () => {
+  const all = T.allCars();
+  const brands = [...new Set(all.map(c => c.brand))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const cities = [...new Set(all.map(c => c.city))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const P = new URLSearchParams(location.search);
+  document.title = 'Satılık araçlar | Taşıtım';
+  const chips = [['', 'Tümü'], ['body=SUV', 'SUV'], ['body=Sedan', 'Sedan'], ['body=Hatchback', 'Hatchback'], ['fuel=Elektrik', 'Elektrikli'], ['fuel=Hibrit', 'Hibrit'], ['select=1', 'Taşıtım Select'], ['clean=1', 'Hasar kaydı yok']];
+  $('#app').innerHTML = `
+  <section class="lst-head"><div class="wrap">
+    <nav class="crumbs" aria-label="Konum"><a href="index.html">Ana sayfa</a><span>/</span><span aria-current="page">Satılık araçlar</span></nav>
+    <div class="lst-title"><h1>Satılık araçlar</h1><p id="count" class="muted" aria-live="polite"></p></div>
+    <div class="lst-chips" role="group" aria-label="Hızlı filtreler">${chips.map(([q, t]) => `<button type="button" data-chip="${q}">${t}</button>`).join('')}</div>
+  </div></section>
+  <div class="wrap lst">
+    <aside class="lst-side" aria-label="Filtreler">
+      <div class="lst-side-h"><b>Filtreler</b><button type="button" class="link" id="reset">Temizle</button></div>
+      <form id="flt" class="lst-form">
+        <div class="field"><label for="q">Ara</label><input id="q" name="q" type="search" placeholder="Marka, model, donanım" value="${esc(P.get('q') || '')}"></div>
+        ${T.field('brand', 'Marka', { opts: ['Tümü', ...brands], val: P.get('brand') || 'Tümü', req: false })}
+        <div class="field"><label>Fiyat (₺)</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input class="input" name="minP" type="number" min="0" placeholder="En az" aria-label="En az fiyat" value="${esc(P.get('minP') || '')}"><input class="input" name="maxP" type="number" min="0" placeholder="En çok" aria-label="En çok fiyat" value="${esc(P.get('maxP') || '')}"></div></div>
+        ${T.field('minY', 'Model yılı', { opts: [['', 'Tümü'], ...Array.from({ length: 12 }, (_, i) => { const y = new Date().getFullYear() - i; return [y, y + ' ve sonrası']; })], val: P.get('minY') || '', req: false })}
+        ${T.field('maxKm', 'Kilometre', { opts: [['', 'Tümü'], ['20000', '20.000 km’ye kadar'], ['50000', '50.000 km’ye kadar'], ['100000', '100.000 km’ye kadar'], ['150000', '150.000 km’ye kadar']], val: P.get('maxKm') || '', req: false })}
+        ${T.field('fuel', 'Yakıt', { opts: ['Tümü', 'Benzin', 'Dizel', 'Hibrit', 'Elektrik', 'LPG & Benzin'], val: P.get('fuel') || 'Tümü', req: false })}
+        ${T.field('gear', 'Vites', { opts: ['Tümü', 'Otomatik', 'Manuel'], val: P.get('gear') || 'Tümü', req: false })}
+        ${T.field('body', 'Kasa', { opts: ['Tümü', 'Sedan', 'SUV', 'Hatchback', 'Station Wagon', 'Coupe'], val: P.get('body') || 'Tümü', req: false })}
+        ${T.field('city', 'Şehir', { opts: ['Tümü', ...cities], val: P.get('city') || 'Tümü', req: false })}
+        <label class="check"><input type="checkbox" name="select" value="1" ${P.get('select') ? 'checked' : ''}> Yalnız Taşıtım Select</label>
+        <label class="check"><input type="checkbox" name="clean" value="1" ${P.get('clean') ? 'checked' : ''}> Hasar kaydı olmayanlar</label>
+      </form>
+      <button type="button" class="btn btn-outline btn-block" id="save-search">${ic('bell')} Bu aramayı kaydet</button>
+    </aside>
+    <div class="lst-main">
+      <div class="lst-bar"><button type="button" class="btn btn-outline lst-open" aria-controls="flt">${ic('filter')} Filtreler</button><div class="lst-sort"><label for="sort">Sırala</label><select id="sort" name="sort" class="input">${[['', 'Önerilen'], ['pa', 'Fiyat: artan'], ['pd', 'Fiyat: azalan'], ['y', 'En yeni model'], ['k', 'En düşük km'], ['n', 'En yeni ilan']].map(([v, t]) => `<option value="${v}" ${P.get('sort') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+      <div class="cars lst-grid" id="list"></div>
+    </div>
+  </div>`;
+  const chipSync = () => { const v = formData($('#flt')); $$('[data-chip]').forEach(b => { const q = b.dataset.chip; const on = !q ? !['body', 'fuel', 'select', 'clean'].some(k => v[k] && v[k] !== 'Tümü') : q.split('=').reduce((k, x) => v[k] === x); b.setAttribute('aria-pressed', on); }); };
+  $('.lst-chips').onclick = e => { const b = e.target.closest('[data-chip]'); if (!b) return; const fm = $('#flt'); ['body', 'fuel'].forEach(k => fm[k].value = 'Tümü'); fm.select.checked = false; fm.clean.checked = false; const q = b.dataset.chip; if (q) { const [k, x] = q.split('='); if (fm[k].type === 'checkbox') fm[k].checked = true; else fm[k].value = x; } fm.dispatchEvent(new Event('change')); };
+  $('.lst-open').onclick = () => document.body.classList.toggle('lst-filters-open');
+  const f = $('#flt');
+  const norm = s => String(s).toLocaleLowerCase('tr');
+  const run = () => {
+    const v = formData(f); v.sort = $('[name=sort]').value;
+    let list = T.allCars().filter(c => {
+      const q = norm(v.q || '').trim();
+      return (!q || q.split(/\s+/).every(w => norm(`${c.brand} ${c.model} ${c.trim} ${c.city} ${c.fuel} ${c.color} ${c.body}`).includes(w)))
+        && (v.brand === 'Tümü' || c.brand === v.brand) && (v.city === 'Tümü' || c.city === v.city) && (v.fuel === 'Tümü' || c.fuel === v.fuel)
+        && (v.gear === 'Tümü' || c.gear === v.gear) && (v.body === 'Tümü' || c.body === v.body)
+        && (!v.minP || c.price >= +v.minP) && (!v.maxP || c.price <= +v.maxP) && (!v.minY || c.year >= +v.minY) && (!v.maxKm || c.km <= +v.maxKm)
+        && (!v.select || c.select) && (!v.clean || !c.tramer);
+    });
+    const s = { pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price, y: (a, b) => b.year - a.year, k: (a, b) => a.km - b.km, n: (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) }[v.sort];
+    if (s) list = list.sort(s);
+    $('#count').textContent = `${list.length} ilan`; chipSync();
+    $('#list').innerHTML = list.length ? list.map(T.carCard).join('') : T.empty('search', 'Bu kriterlere uygun ilan yok', 'Filtreleri gevşetmeyi veya aramayı kaydedip yeni ilanlardan haberdar olmayı dene.');
+    const p = new URLSearchParams(Object.entries(v).filter(([, x]) => x && x !== 'Tümü')); history.replaceState(null, '', p.toString() ? '?' + p : location.pathname);
+    return v;
+  };
+  f.addEventListener('input', debounce(run, 200)); f.addEventListener('change', run); $('[name=sort]').onchange = run;
+  f.onsubmit = e => { e.preventDefault(); run(); };
+  $('#reset').onclick = () => { f.reset(); $$('select', f).forEach(s => s.selectedIndex = 0); $$('input', f).forEach(i => i.type === 'checkbox' ? i.checked = false : i.value = ''); run(); };
+  $('#save-search').onclick = async () => {
+    if (!await T.requireAuth('Kayıtlı aramalar hesabına bağlanır.')) return;
+    const v = run(); const label = [v.q, v.brand, v.fuel, v.city, v.maxP && '≤' + tl(v.maxP)].filter(x => x && x !== 'Tümü').join(' · ') || 'Tüm ilanlar';
+    await T.API.create('searches', { label, params: v }); T.toast('Arama kaydedildi. Uygun yeni ilan eklendiğinde bildirim alacaksın.', { href: 'hesap.html#aramalar', action: 'Aramalarım' });
+  };
+  run();
+};
+
+/* Kayıtlı arama eşleşmesi */
+T.matchSearch = (c, v) => (!v.brand || v.brand === 'Tümü' || c.brand === v.brand) && (!v.fuel || v.fuel === 'Tümü' || c.fuel === v.fuel) && (!v.city || v.city === 'Tümü' || c.city === v.city) && (!v.maxP || c.price <= +v.maxP) && (!v.minY || c.year >= +v.minY) && (!v.q || `${c.brand} ${c.model} ${c.trim}`.toLocaleLowerCase('tr').includes(String(v.q).toLocaleLowerCase('tr')));
+
+/* ===================== ARAÇ DETAY ===================== */
+T.pages.arac = () => {
+  const id = document.body.dataset.id || qs('id'); const c = T.car(id);
+  if (!c) { $('#app').innerHTML = `<div class="wrap page">${T.empty('car', 'İlan bulunamadı', 'İlan kaldırılmış ya da bağlantı hatalı olabilir.', '<a class="btn btn-primary" href="araclar.html">Tüm ilanlar</a>')}</div>`; return; }
+  document.title = `${T.carName(c)} ${c.trim || ''} | Taşıtım`;
+  const u = T.Auth.user(); const mine = c.user && u && c.owner === u.email;
+  const similar = T.allCars().filter(x => x.id !== c.id && (x.body === c.body || Math.abs(x.price - c.price) < c.price * .35)).slice(0, 3);
+  const monthly = (() => { const P = c.price * .6, r = .0349, n = 24; return P * r / (1 - (1 + r) ** -n); })();
+  $('#app').innerHTML = `<div class="wrap page">
+    <nav class="crumbs" style="color:var(--muted);margin-bottom:18px"><a href="index.html">Ana sayfa</a><span>/</span><a href="araclar.html">Araçlar</a><span>/</span><a href="araclar.html?brand=${encodeURIComponent(c.brand)}">${esc(c.brand)}</a><span>/</span><span>${esc(c.model)}</span></nav>
+    <div class="detail">
+      <div class="stack">
+        <div class="gallery">${T.img(c, 1920, 'id="main-img"')}<span class="credit" id="credit" hidden></span><div class="car-badges">${c.select ? `<span class="badge dark">${ic('shield')} Taşıtım Select</span>` : ''}${c.tramer === 0 ? '<span class="badge dark">Hasar kaydı yok</span>' : ''}</div></div>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="keyfacts">${[['calendar', 'Model yılı', c.year], ['route', 'Kilometre', num(c.km) + ' km'], ['fuel', 'Yakıt', c.fuel], ['gear', 'Vites', c.gear], ['bolt', 'Güç', c.hp ? c.hp + ' hp' : '—']].map(([i, k, v]) => `<div>${ic(i)}<span><small>${k}</small><b>${esc(v)}</b></span></div>`).join('')}</div>
+        <div class="card"><div class="card-head"><h3>Özellikler</h3><span class="tiny">İlan no: ${esc(String(c.id).toUpperCase())}</span></div>
+          <div class="specs">${[['Marka', c.brand], ['Model', c.model], ['Donanım', c.trim || '—'], ['Model yılı', c.year], ['Kilometre', num(c.km) + ' km'], ['Yakıt', c.fuel], ['Vites', c.gear], ['Kasa', c.body || '—'], ['Renk', c.color || '—'], ['Motor', c.engine || '—'], ['Güç', c.hp ? c.hp + ' hp' : '—'], ['Şehir', c.city]].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div></div>
+        ${c.features?.length ? `<div class="card"><h3>Donanım</h3><div class="features mt">${c.features.map(x => `<span class="badge">${ic('check')} ${esc(x)}</span>`).join('')}</div></div>` : ''}
+        <div class="card"><div class="card-head"><h3>Boya, değişen ve hasar</h3><span class="badge ${c.tramer ? 'amber' : 'green'}">${c.tramer ? 'Hasar kaydı: ' + tl(c.tramer) : 'Hasar kaydı yok'}</span></div>
+          <div class="bodymap">${['Kaput', 'Tavan', 'Bagaj', 'Ön tampon', 'Arka tampon', 'Sol ön çamurluk', 'Sağ ön çamurluk', 'Sol ön kapı', 'Sağ ön kapı', 'Sol arka kapı', 'Sağ arka kapı', 'Sol arka çamurluk'].map(p => { const ch = (c.changed || []).includes(p), pa = (c.painted || []).includes(p); return `<div style="${ch ? 'background:#ffeceb;color:#c22d32' : pa ? 'background:#fff6e0;color:#a16207' : ''}"><span>${p}</span><b>${ch ? 'Değişen' : pa ? 'Boyalı' : 'Orijinal'}</b></div>`; }).join('')}</div>
+          <p class="tiny mt">Beyan satıcıya aittir. Satın almadan önce bağımsız ekspertiz yaptırmanı öneririz.</p></div>
+        ${c.desc ? `<div class="card"><h3>Açıklama</h3><p class="mt" style="white-space:pre-line">${esc(c.desc)}</p></div>` : ''}
+        <div class="card" id="safety"><div class="card-head"><h3>Güvenlik ve geri çağırma</h3><span class="tiny">Kaynak: NHTSA</span></div><p class="small muted">Yükleniyor…</p></div>
+      </div>
+      <aside class="sticky stack">
+        <div class="card pad-lg">
+          <p class="small">${esc(c.city)} · ${esc(c.seller || 'Bireysel')} ${c.user ? '· ' + ago(c.createdAt) : ''}</p>
+          <h1 style="font-size:30px;margin:8px 0 4px">${esc(T.carName(c))}</h1><p>${esc(c.trim || '')}</p>
+          <div class="price" style="font-size:36px;margin:16px 0 2px">${tl(c.price)}</div><p class="small" id="fxline">&nbsp;</p>
+          <div class="note mt">${ic('coins')}<span>%40 peşinat, 24 ay vade ile aylık yaklaşık <b>${tl(Math.round(monthly))}</b> · <a class="link" href="finansman.html?price=${c.price}&down=${Math.round(c.price * .4)}&term=24">Kredini hesapla</a></span></div>
+          <div class="stack mt">
+            ${mine ? `<a class="btn btn-primary btn-lg btn-block" href="hesap.html#ilanlar">${ic('edit')} İlanımı yönet</a>` : `<button class="btn btn-accent btn-lg btn-block" data-act="msg">${ic('msg')} Satıcıya mesaj gönder</button>
+            <div class="duo"><button class="btn btn-outline" data-act="offer">${ic('tag')} Teklif ver</button><button class="btn btn-outline" data-act="test">${ic('calendar')} Test sürüşü</button></div>`}
+            <div class="more-acts"><a href="ekspertiz.html?arac=${encodeURIComponent(c.id)}">${ic('shield')}<span><b>Ekspertiz randevusu</b><small>EKSPERTIZ10 ile %10 indirim</small></span>${ic('right')}</a><a href="sigorta.html?arac=${encodeURIComponent(c.id)}">${ic('umbrella')}<span><b>Kasko teklifi al</b><small>Üç teminat seviyesi</small></span>${ic('right')}</a><a href="arac-gecmisi.html">${ic('doc')}<span><b>Araç geçmişini sorgula</b><small>Şasi numarasıyla</small></span>${ic('right')}</a></div>
+          </div>
+          <div class="row mt" style="justify-content:space-between"><button class="btn btn-ghost btn-sm" data-fav="${esc(c.id)}" aria-pressed="${T.favs().includes(c.id)}">${ic('heart')} Favori</button><label class="btn btn-ghost btn-sm"><input type="checkbox" data-cmp="${esc(c.id)}" ${T.cmp().includes(c.id) ? 'checked' : ''}> Karşılaştır</label><button class="btn btn-ghost btn-sm" data-act="share">${ic('share')} Paylaş</button></div>
+        </div>
+        <div class="card"><div class="row"><span class="avatar" style="width:44px;height:44px">${esc((c.sellerName || 'S')[0])}</span><div><b>${esc(c.sellerName || 'Satıcı')}</b><p class="small">${c.seller === 'Galeri' ? 'Kurumsal galeri' : 'Bireysel satıcı'}</p></div></div>
+          ${T.note('Kapora göndermeden önce aracı mutlaka gör ve noter satışını bekle. Taşıtım ödeme aracılığı yapmaz.', true)}</div>
+      </aside>
+    </div>
+    ${similar.length ? `<section class="section tight" style="padding-bottom:0"><h2 class="mb">Benzer araçlar</h2><div class="cars">${similar.map(T.carCard).join('')}</div></section>` : ''}
+  </div>`;
+  // galeri: Wikipedia görseli + Commons araması
+  const main = $('#main-img');
+  const setCredit = p => { if (!p || p.own) return; const cr = $('#credit'); cr.innerHTML = `Fotoğraf: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.author)}</a> · ${esc(p.license)}`; cr.hidden = false; };
+  main.addEventListener('photo', e => setCredit(e.detail));
+  if (c.photos?.length > 1) {
+    $('#thumbs').innerHTML = c.photos.map((p, i) => `<button aria-pressed="${i === 0}" data-i="${i}"><img src="${esc(p)}" alt=""></button>`).join('');
+    $('#thumbs').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; main.src = c.photos[b.dataset.i]; $$('#thumbs button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  }
+  T.ext.fx().then(r => $('#fxline').textContent = `≈ ${num(Math.round(c.price / r.EUR))} € · ${num(Math.round(c.price / r.USD))} $ (${r.src})`).catch(() => {});
+  // NHTSA güvenlik
+  (async () => {
+    const box = $('#safety'); const parts = [];
+    const [s, r] = await Promise.all([T.ext.safety(c.brand, c.model, c.year).catch(() => null), T.ext.recalls(c.brand, c.model, c.year).catch(() => null)]);
+    const stars = n => n && n !== 'Not Rated' ? '★'.repeat(+n) + '☆'.repeat(5 - +n) : 'Test edilmedi';
+    if (s) parts.push(`<div class="specs" style="grid-template-columns:repeat(4,1fr)">${[['Genel', s.overall], ['Önden çarpma', s.front], ['Yandan çarpma', s.side], ['Devrilme', s.rollover]].map(([k, v]) => `<div><span>${k}</span><b style="color:var(--amber)">${stars(v)}</b></div>`).join('')}</div><p class="tiny mt">${esc(s.desc || '')} · ABD NCAP testi</p>`);
+    if (r) parts.push(r.length ? `<div class="mt"><b>${r.length} geri çağırma kaydı</b> (${c.year} model)<div class="acc mt">${r.slice(0, 4).map(x => `<details><summary>${esc(x.component || 'Bileşen')} <span class="tiny">${esc(x.id || '')}</span></summary><div><p>${esc(x.summary || '')}</p>${x.remedy ? `<p class="mt"><b>Çözüm:</b> ${esc(x.remedy)}</p>` : ''}</div></details>`).join('')}</div></div>` : `<p class="mt">${ic('checkc', 'tiny')} ${c.year} ${esc(c.brand)} ${esc(c.model)} için NHTSA’da geri çağırma kaydı yok.</p>`);
+    box.innerHTML = `<div class="card-head"><h3>Güvenlik ve geri çağırma</h3><span class="tiny">Kaynak: NHTSA (ABD)</span></div>` + (parts.join('') || `<p class="small muted">Bu model ABD pazarında satılmadığı için NHTSA güvenlik ve geri çağırma verisi bulunmuyor. Avrupa güvenlik testi sonuçları için <a class="link" href="https://www.euroncap.com/tr" target="_blank" rel="noopener">Euro NCAP</a> sayfasına bakabilirsin.</p>`) + `<p class="tiny mt">Türkiye’deki geri çağırma kampanyaları için yetkili servise şasi numarasıyla danışın.</p>`;
+  })();
+  // eylemler
+  $('#app').addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+    if (a === 'share') { const url = location.href; try { if (navigator.share) await navigator.share({ title: T.carName(c), url }); else { await navigator.clipboard.writeText(url); T.toast('Bağlantı kopyalandı'); } } catch {} return; }
+    if (!await T.requireAuth('Satıcıyla iletişim için giriş yapmalısın.')) return;
+    if (a === 'msg' || a === 'offer') {
+      const d = T.modal(a === 'msg' ? 'Satıcıya mesaj' : 'Fiyat teklifi', `<form class="stack">${a === 'offer' ? T.field('amount', 'Teklifin (₺)', { type: 'number', val: Math.round(c.price * .95 / 1000) * 1000, attrs: `min="${Math.round(c.price * .5)}" max="${c.price}" step="1000"`, hint: 'İlan fiyatı: ' + tl(c.price) }) : ''}${T.field('text', 'Mesajın', { type: 'textarea', val: a === 'msg' ? `Merhaba, ${T.carName(c)} ilanınızla ilgileniyorum. Araç hâlâ satışta mı?` : 'Merhaba, aracınız için teklifimi iletiyorum.', attrs: 'maxlength="800"' })}<button class="btn btn-primary btn-lg">Gönder</button></form>`);
+      d.querySelector('form').onsubmit = async ev => { ev.preventDefault(); if (!T.validate(ev.target)) return; const v = formData(ev.target);
+        await T.API.create('messages', { carId: c.id, car: T.carName(c), to: c.sellerName, text: v.text, amount: v.amount ? +v.amount : null, kind: a });
+        T.notify(a === 'offer' ? 'Teklifin iletildi' : 'Mesajın iletildi', `${T.carName(c)} · ${c.sellerName}`, 'hesap.html#mesajlar'); d.close(); T.toast(a === 'offer' ? 'Teklifin satıcıya iletildi' : 'Mesajın gönderildi', { href: 'hesap.html#mesajlar', action: 'Mesajlar' }); };
+    }
+    if (a === 'test') {
+      const d = T.modal('Test sürüşü randevusu', `<form class="stack">${T.field('date', 'Tarih', { type: 'date', val: todayISO(1), attrs: `min="${todayISO(1)}" max="${todayISO(30)}"` })}<div class="field"><span>Saat</span><div data-slots></div></div>${T.field('note', 'Not', { type: 'textarea', req: false, attrs: 'placeholder="Ehliyet sınıfı, ek talepler…"' })}<button class="btn btn-primary btn-lg">Randevuyu onayla</button></form>`);
+      const f = d.querySelector('form'); const slots = () => f.querySelector('[data-slots]').innerHTML = T.slots('time', T.takenSlots('test', f.date.value));
+      slots(); f.date.onchange = slots;
+      f.onsubmit = async ev => { ev.preventDefault(); if (!T.validate(f)) return; const v = formData(f); await T.book('test', 'Test sürüşü', `${T.carName(c)} · ${c.city}`, { date: v.date, time: v.time, carId: c.id }); d.close(); T.toast('Test sürüşü randevun oluşturuldu', { href: 'hesap.html#islemler' }); };
+    }
+  });
+};
+
+/* ===================== KARŞILAŞTIR ===================== */
+T.pages.karsilastir = () => {
+  const draw = () => {
+    const cars = T.cmp().map(T.car).filter(Boolean);
+    const rows = [['Fiyat', c => tl(c.price), 'price', 'min'], ['Model yılı', c => c.year, 'year', 'max'], ['Kilometre', c => num(c.km) + ' km', 'km', 'min'], ['Yakıt', c => c.fuel], ['Vites', c => c.gear], ['Kasa', c => c.body], ['Motor', c => c.engine || '—'], ['Güç', c => c.hp ? c.hp + ' hp' : '—', 'hp', 'max'], ['Hasar kaydı', c => c.tramer ? tl(c.tramer) : 'Yok', 'tramer', 'min'], ['Şehir', c => c.city], ['Select', c => c.select ? '✓' : '—']];
+    const best = (k, m) => { const v = cars.map(c => +c[k] || 0); return m === 'min' ? Math.min(...v) : Math.max(...v); };
+    $('#app').innerHTML = `<section class="page-hero"><div class="wrap"><nav class="crumbs"><a href="index.html">Ana sayfa</a><span>/</span><span>Karşılaştır</span></nav><h1>Araç karşılaştırma</h1><p>En fazla 3 aracı yan yana incele. En iyi değerler vurgulanır.</p></div></section>
+    <div class="wrap page">${cars.length < 2 ? T.empty('layers', cars.length ? 'Bir araç daha seç' : 'Karşılaştırma listen boş', 'İlan kartlarındaki “Karşılaştır” kutusunu işaretleyerek en az iki araç seç.', '<a class="btn btn-primary" href="araclar.html">Araçlara git</a>') : `
+      <div class="table-wrap"><table><thead><tr><th style="width:180px"></th>${cars.map(c => `<th style="text-transform:none;letter-spacing:0;background:var(--bg)"><div class="car-media" style="border-radius:10px;width:260px;max-width:100%">${T.img(c, 640)}</div><a href="${T.carHref(c)}" style="display:block;margin-top:10px;font:800 16px var(--display);color:var(--ink)">${esc(T.carName(c))}</a><span class="small muted">${esc(c.trim || '')}</span><br><button class="link small" data-rm="${esc(c.id)}">Listeden çıkar</button></th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([n, f, k, m]) => `<tr><td><b>${n}</b></td>${cars.map(c => `<td style="${k && m && +c[k] === best(k, m) ? 'color:var(--green);font-weight:800' : ''}">${esc(f(c))}</td>`).join('')}</tr>`).join('')}
+      <tr><td><b>Donanım</b></td>${cars.map(c => `<td style="white-space:normal;font-size:13px">${(c.features || []).map(esc).join(', ') || '—'}</td>`).join('')}</tr></tbody></table></div>
+      <div class="row mt"><button class="btn btn-outline" id="clr">Listeyi temizle</button><a class="btn btn-ghost" href="araclar.html">Araç ekle</a></div>`}</div>`;
+    $$('[data-rm]').forEach(b => b.onclick = () => { T.Store.set('compare', T.cmp().filter(x => x !== b.dataset.rm)); draw(); });
+    $('#clr') && ($('#clr').onclick = () => { T.Store.set('compare', []); draw(); });
+  };
+  draw();
+};
+
+/* ===================== HESAP ===================== */
+T.pages.hesap = () => {
+  const u = T.Auth.user();
+  if (!u) {
+    $('#app').innerHTML = `<section class="page-hero"><div class="wrap"><h1>Hesabım</h1><p>İlanlarını, randevularını, favorilerini ve garajını tek yerden yönet.</p></div></section>
+    <div class="wrap page" style="max-width:560px">${T.empty('user', 'Giriş yapmadın', 'Devam etmek için giriş yap veya ücretsiz hesap oluştur.', '<button class="btn btn-primary btn-lg" data-login>Giriş yap / Kayıt ol</button>')}</div>`;
+    return;
+  }
+  const tabs = [['ozet', 'Özet'], ['ilanlar', 'İlanlarım'], ['islemler', 'Randevu & işlemler'], ['favoriler', 'Favoriler'], ['mesajlar', 'Mesajlar'], ['aramalar', 'Kayıtlı aramalar'], ['ayarlar', 'Ayarlar']];
+  $('#app').innerHTML = `<section class="page-hero"><div class="wrap"><nav class="crumbs"><a href="index.html">Ana sayfa</a><span>/</span><span>Hesabım</span></nav><div class="head-row"><span class="avatar" style="width:56px;height:56px;font-size:20px">${esc(u.name.split(' ').map(x => x[0]).slice(0, 2).join(''))}</span><div><h1 style="margin:0">${esc(u.name)}</h1><p>${esc(u.email)} · ${fdate(u.createdAt, { month: 'long', year: 'numeric' })} tarihinden beri üye</p></div></div></div></section>
+  <div class="wrap page"><div class="tabs" role="tablist" id="tabs"></div><div class="mt-lg" id="pane"></div></div>`;
+  const counts = () => ({ ilanlar: T.API.mine('listings').length, islemler: T.API.mine('bookings').length + T.API.mine('orders').length, favoriler: T.favs().length, mesajlar: T.API.mine('messages').length, aramalar: T.API.mine('searches').length });
+  const go = k => {
+    if (!tabs.some(t => t[0] === k)) k = 'ozet';
+    const cn = counts();
+    $('#tabs').innerHTML = tabs.map(([t, n]) => `<button role="tab" aria-selected="${t === k}" data-t="${t}">${n}${cn[t] ? `<span class="count">${cn[t]}</span>` : ''}</button>`).join('');
+    history.replaceState(null, '', '#' + k);
+    const P = $('#pane');
+    const statusBadge = s => `<span class="status ${s === 'iptal' ? 'no' : s === 'tamamlandı' ? 'info' : s === 'beklemede' ? 'wait' : 'ok'}">${esc(s)}</span>`;
+    if (k === 'ozet') {
+      const g = T.API.mine('garage'); const bk = T.API.mine('bookings').filter(b => b.status !== 'iptal' && b.date >= todayISO()).sort((a, b) => a.date.localeCompare(b.date));
+      P.innerHTML = `<div class="kpis">${[['İlanlarım', cn.ilanlar, 'ilanlar'], ['Yaklaşan randevu', bk.length, 'islemler'], ['Garajdaki araç', g.length, ''], ['Favoriler', cn.favoriler, 'favoriler']].map(([n, v, t]) => `<a class="kpi" href="${t ? '#' + t : 'garaj.html'}" data-t="${t}"><span>${n}</span><b>${v}</b></a>`).join('')}</div>
+      <div class="grid g2 mt-lg"><div class="card"><div class="card-head"><h3>Yaklaşan randevular</h3><a class="link small" href="#islemler" data-t="islemler">Tümü</a></div>${bk.length ? `<div class="list">${bk.slice(0, 4).map(b => `<div class="item"><span class="svc-ico">${ic('calendar')}</span><div class="grow"><b>${esc(b.title)}</b><small>${fdate(b.date)} ${esc(b.time || '')} · ${esc(b.detail)}</small></div></div>`).join('')}</div>` : '<p class="muted">Yaklaşan randevun yok.</p>'}</div>
+      <div class="card"><div class="card-head"><h3>Hızlı erişim</h3></div><div class="grid g2">${['arac-sat', 'garaj', 'servis', 'degerleme', 'sigorta', 'yol-yardim'].map(s => { const v = T.svc(s); return `<a class="item" href="${s}.html" style="border:1px solid var(--line);border-radius:10px"><span class="svc-ico" style="--c:${v.color}">${ic(v.icon)}</span><b class="small">${v.name}</b></a>`; }).join('')}</div></div></div>`;
+    }
+    if (k === 'ilanlar') {
+      const l = T.API.mine('listings');
+      P.innerHTML = `<div class="row between mb"><h3>İlanlarım</h3><a class="btn btn-primary" href="arac-sat.html">${ic('plus')} Yeni ilan</a></div>` + (l.length ? `<div class="list">${l.map(c => `<div class="item"><span class="thumb car-media" style="position:relative">${T.img(c, 320, 'style="width:100%;height:100%;object-fit:cover"')}</span><div class="grow"><b>${esc(T.carName(c))} ${esc(c.trim || '')}</b><small>${tl(c.price)} · ${c.year} · ${num(c.km)} km · ${ago(c.createdAt)}</small></div>${statusBadge(c.status === 'pasif' ? 'pasif' : 'yayında')}<a class="btn btn-sm btn-outline" href="${T.carHref(c)}">Gör</a><button class="btn btn-sm btn-outline" data-price="${c.id}">Fiyat</button><button class="btn btn-sm btn-outline" data-tog="${c.id}">${c.status === 'pasif' ? 'Yayınla' : 'Durdur'}</button><button class="btn btn-sm btn-danger" data-del="${c.id}">Sil</button></div>`).join('')}</div>` : T.empty('tag', 'Henüz ilanın yok', 'Aracını 4 adımda ilana çıkar; değerleme motoru fiyat önersin.', '<a class="btn btn-primary" href="arac-sat.html">İlan ver</a>'));
+      $$('[data-tog]').forEach(b => b.onclick = () => { const c = T.Store.find('listings', b.dataset.tog); T.Store.update('listings', c.id, { status: c.status === 'pasif' ? 'yayında' : 'pasif' }); go('ilanlar'); });
+      $$('[data-del]').forEach(b => b.onclick = async () => { if (await T.confirm('İlanı sil', 'Bu ilan kalıcı olarak silinecek.', 'Sil', true)) { T.Store.remove('listings', b.dataset.del); T.toast('İlan silindi'); go('ilanlar'); } });
+      $$('[data-price]').forEach(b => b.onclick = () => { const c = T.Store.find('listings', b.dataset.price); const d = T.modal('Fiyatı güncelle', `<form class="stack">${T.field('price', 'Yeni fiyat (₺)', { type: 'number', val: c.price, attrs: 'min="1000" step="1000"' })}<button class="btn btn-primary">Kaydet</button></form>`); d.querySelector('form').onsubmit = e => { e.preventDefault(); T.Store.update('listings', c.id, { price: +e.target.price.value }); d.close(); T.toast('Fiyat güncellendi'); go('ilanlar'); }; });
+    }
+    if (k === 'islemler') {
+      const bk = T.API.mine('bookings'), od = T.API.mine('orders');
+      const typeName = { test: 'Test sürüşü', ekspertiz: 'Ekspertiz', servis: 'Servis', yikama: 'Yıkama', kiralama: 'Kiralama', abonelik: 'Abonelik', otopark: 'Otopark', yolyardim: 'Yol yardım', sigorta: 'Sigorta', kredi: 'Kredi başvurusu', select: 'Select', muayene: 'Muayene' };
+      P.innerHTML = `<h3 class="mb">Randevu ve başvurular</h3>${bk.length ? `<div class="list">${bk.map(b => `<div class="item"><span class="svc-ico">${ic('calendar')}</span><div class="grow"><b>${esc(b.title)}</b><small>${esc(typeName[b.type] || b.type)} · ${esc(b.detail || '')}${b.date ? ' · ' + fdate(b.date) : ''} ${esc(b.time || '')}${b.price ? ' · ' + tl(b.price) : ''}</small></div>${statusBadge(b.status)}${b.status !== 'iptal' && (!b.date || b.date >= todayISO()) ? `<button class="btn btn-sm btn-outline" data-ics="${b.id}">${ic('calendar')} Takvime ekle</button><button class="btn btn-sm btn-danger" data-cancel="${b.id}">İptal et</button>` : ''}</div>`).join('')}</div>` : T.empty('calendar', 'Kayıt yok', 'Servis, ekspertiz, yıkama, kiralama ve test sürüşü randevuların burada listelenir.')}
+      <h3 class="mb mt-lg">Siparişler</h3>${od.length ? `<div class="list">${od.map(o => `<div class="item"><span class="svc-ico">${ic('cart')}</span><div class="grow"><b>Sipariş #${esc(o.id.slice(-6).toUpperCase())}</b><small>${o.items.map(i => esc(i.name) + ' ×' + i.qty).join(', ')} · ${tl(o.total)}</small></div>${statusBadge(o.status)}</div>`).join('')}</div>` : '<p class="muted">Henüz siparişin yok. <a class="link" href="yedek-parca.html">Yedek parçalara göz at</a></p>'}`;
+      $$('[data-cancel]').forEach(b => b.onclick = async () => { if (await T.confirm('Randevuyu iptal et', 'Bu randevu iptal edilecek.', 'İptal et', true)) { T.Store.update('bookings', b.dataset.cancel, { status: 'iptal' }); T.toast('Randevu iptal edildi'); go('islemler'); } });
+      $$('[data-ics]').forEach(b => b.onclick = () => T.ics(T.Store.find('bookings', b.dataset.ics)));
+    }
+    if (k === 'favoriler') { const l = T.favs().map(T.car).filter(Boolean); P.innerHTML = l.length ? `<div class="cars">${l.map(T.carCard).join('')}</div>` : T.empty('heart', 'Favorin yok', 'Beğendiğin ilanlardaki kalp simgesine dokun.', '<a class="btn btn-primary" href="araclar.html">Araçlara göz at</a>'); }
+    if (k === 'mesajlar') { const l = T.API.mine('messages'); P.innerHTML = l.length ? `<div class="list">${l.map(m => `<div class="item"><span class="svc-ico">${ic(m.kind === 'offer' ? 'tag' : 'msg')}</span><div class="grow"><b>${esc(m.car)} · ${esc(m.to || '')}</b><small>${m.amount ? '<b>Teklif: ' + tl(m.amount) + '</b> · ' : ''}${esc(m.text)}</small></div><small class="tiny">${ago(m.createdAt)}</small><a class="btn btn-sm btn-outline" href="${T.car(m.carId) ? T.carHref(T.car(m.carId)) : '#'}">İlan</a></div>`).join('')}</div>` : T.empty('msg', 'Mesaj yok', 'Satıcılara gönderdiğin mesaj ve teklifler burada görünür.'); }
+    if (k === 'aramalar') { const l = T.API.mine('searches'); P.innerHTML = l.length ? `<div class="list">${l.map(s => `<div class="item"><span class="svc-ico">${ic('search')}</span><div class="grow"><b>${esc(s.label)}</b><small>${T.allCars().filter(c => T.matchSearch(c, s.params)).length} ilan eşleşiyor · ${ago(s.createdAt)}</small></div><a class="btn btn-sm btn-outline" href="araclar.html?${new URLSearchParams(Object.entries(s.params).filter(([, v]) => v && v !== 'Tümü'))}">Aç</a><button class="btn btn-sm btn-danger" data-ds="${s.id}">Sil</button></div>`).join('')}</div>` : T.empty('bell', 'Kayıtlı arama yok', 'Araçlar sayfasında “Aramayı kaydet” ile yeni ilanlardan haberdar ol.'); $$('[data-ds]').forEach(b => b.onclick = () => { T.Store.remove('searches', b.dataset.ds); go('aramalar'); }); }
+    if (k === 'ayarlar') {
+      P.innerHTML = `<div class="grid g2"><div class="card"><h3>Profil</h3><form class="stack mt" id="pf">${T.field('name', 'Ad Soyad', { val: u.name, attrs: 'minlength="3"' })}${T.field('phone', 'Telefon', { type: 'tel', val: u.phone, req: false })}${T.field('city', 'Şehir', { opts: ['', ...Object.keys(T.CITIES)], val: u.city || '', req: false })}${T.field('password', 'Yeni şifre', { type: 'password', req: false, attrs: 'minlength="6" autocomplete="new-password"', hint: 'Değiştirmek istemiyorsan boş bırak' })}<button class="btn btn-primary">Kaydet</button></form></div>
+      <div class="stack"><div class="card"><h3>Görünüm</h3><div class="seg mt"><button aria-pressed="${document.documentElement.dataset.theme !== 'dark'}" data-th="light">${ic('sun')} Açık</button><button aria-pressed="${document.documentElement.dataset.theme === 'dark'}" data-th="dark">${ic('moon')} Koyu</button></div></div>
+      <div class="card"><h3>TCMB EVDS bağlantısı</h3><p class="small mt">EVDS API anahtarını girersen Finansman sayfası güncel taşıt kredisi faiz oranını TCMB’den çeker. Anahtarı <a class="link" href="https://evds2.tcmb.gov.tr/" target="_blank" rel="noopener">evds2.tcmb.gov.tr</a> üzerinden ücretsiz alabilirsin.</p><form class="row mt" id="evds"><input class="input" name="k" style="flex:1" placeholder="API anahtarı" value="${esc(T.Store.get('evdsKey') || '')}"><button class="btn btn-outline">Kaydet</button></form></div>
+      <div class="card"><h3>Verilerin</h3><p class="small mt">Tüm kayıtların bu cihazdaki tarayıcıda saklanır.</p><div class="form-actions mt"><button class="btn btn-outline" id="exp">${ic('download')} JSON indir</button><label class="btn btn-outline">${ic('upload')} İçe aktar<input type="file" accept="application/json" id="imp" hidden></label><button class="btn btn-danger" id="wipe">${ic('trash')} Tüm verileri sil</button></div></div></div></div>`;
+      $('#pf').onsubmit = async e => { e.preventDefault(); if (!T.validate(e.target)) return; const v = formData(e.target); if (!v.password) delete v.password; await T.Auth.updateProfile(v); T.toast('Profil güncellendi'); T.renderHeader(); };
+      $$('[data-th]').forEach(b => b.onclick = () => { T.setTheme(b.dataset.th); go('ayarlar'); });
+      $('#evds').onsubmit = e => { e.preventDefault(); T.Store.set('evdsKey', e.target.k.value.trim()); T.toast('EVDS anahtarı kaydedildi'); };
+      $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(T.Store.exportAll(), null, 2)], { type: 'application/json' })); a.download = 'tasitim-verilerim.json'; a.click(); };
+      $('#imp').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); if (await T.confirm('Verileri içe aktar', 'Mevcut verilerin bu dosyadakilerle değiştirilecek.', 'İçe aktar')) { T.Store.importAll(j); location.reload(); } } catch { T.toast('Dosya okunamadı', { err: true }); } };
+      $('#wipe').onclick = async () => { if (await T.confirm('Tüm verileri sil', 'Hesabın, ilanların, garajın ve tüm kayıtların bu cihazdan kalıcı olarak silinecek.', 'Kalıcı olarak sil', true)) { T.Store.reset(); location.href = 'index.html'; } };
+    }
+  };
+  $('#app').addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (t && t.dataset.t) { e.preventDefault(); go(t.dataset.t); } });
+  window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+  go(location.hash.slice(1) || 'ozet');
+};
+
+/* Takvime ekle (.ics) */
+T.ics = b => {
+  const d = (b.date || todayISO()).replace(/-/g, ''), t = (b.time || '09:00').replace(':', '') + '00';
+  const end = String(+t.slice(0, 2) + 1).padStart(2, '0') + t.slice(2);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tasitim//TR', 'BEGIN:VEVENT', `UID:${b.id}@tasitim`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART:${d}T${t}`, `DTEND:${d}T${end}`, `SUMMARY:Taşıtım – ${b.title}`, `DESCRIPTION:${(b.detail || '').replace(/[,;]/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'tasitim-randevu.ics'; a.click();
+};
+
+/* ===================== KURUMSAL ===================== */
+const simple = (title, sub, body, car = 'rr-sport') => {
+  document.title = title + ' | Taşıtım';
+  $('#app').innerHTML = `<section class="page-hero"><div class="wrap"><nav class="crumbs"><a href="index.html">Ana sayfa</a><span>/</span><span>${esc(title)}</span></nav><h1>${esc(title)}</h1><p>${esc(sub)}</p></div></section><div class="wrap page">${body}</div>`;
+};
+T.pages.hakkimizda = () => simple('Hakkımızda', 'Taşıtım, otomobile dair tüm ihtiyaçları tek platformda toplayan bir otomotiv süper uygulamasıdır.', `
+  <div class="grid g2" style="align-items:center"><div class="article"><h3>Misyonumuz</h3><p>Araç sahibi olmanın her adımını — almayı, satmayı, finanse etmeyi, sigortalamayı, bakımı ve günlük kullanımı — şeffaf, hızlı ve güvenilir hâle getirmek.</p><h3>Neden açık veri?</h3><p>Şasi çözümleme, geri çağırma kayıtları, güvenlik puanları ve harita verileri gibi doğrulanabilir bilgileri resmî ve açık kaynaklardan çekiyoruz. Böylece gördüğün bilgi kaynağıyla birlikte gelir.</p></div>
+  <div class="car-media" style="border-radius:var(--radius-lg)">${T.img(T.car('togg'), 1600)}</div></div>
+  <div class="kpis mt-lg">${[['Hizmet', '25'], ['Bağlı açık API', '14'], ['Kapsanan il', '81'], ['Kurulum', 'Web + PWA']].map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+  <div class="card mt-lg" id="mobil"><h3>Mobil uygulama</h3><p class="mt">Taşıtım bugün tarayıcıdan telefonuna uygulama olarak kurulabilir (PWA). App Store ve Google Play sürümleri hazırlık aşamasındadır; yayınlandığında bu sayfadan duyurulacaktır.</p><div class="stores"><button class="store" data-install style="border:1px solid var(--line)">${ic('download')}<span><small>Bu cihaza</small><b>Uygulamayı yükle</b></span></button></div></div>`, 'togg') || T.installPrompt();
+T.pages.iletisim = () => {
+  simple('İletişim', 'Soru, öneri ve iş birliği talepleri için bize yaz.', `<div class="grid g2"><div class="card pad-lg"><form class="stack" id="cf">${T.field('name', 'Ad Soyad', { val: T.Auth.user()?.name || '' })}${T.field('email', 'E-posta', { type: 'email', val: T.Auth.user()?.email || '' })}${T.field('topic', 'Konu', { opts: ['Genel soru', 'İlan ve satış', 'Hesap', 'Kurumsal / Pro', 'Basın', 'Öneri'] })}${T.field('msg', 'Mesajın', { type: 'textarea', attrs: 'minlength="10" maxlength="2000"' })}<label class="check"><input type="checkbox" required> <span><a class="link" href="yasal.html#gizlilik">Aydınlatma metnini</a> okudum.</span></label><button class="btn btn-primary btn-lg">Gönder</button></form><div id="cf-ok"></div></div>
+  <div class="stack"><div class="card">${[['mail', 'E-posta', 'destek@tasitim.com'], ['phone', 'Acil durum', '112 Acil Çağrı'], ['clock', 'Destek saatleri', 'Hafta içi 09:00 – 18:00']].map(([i, a, b]) => `<div class="item" style="padding:12px 0;border:0"><span class="svc-ico">${ic(i)}</span><div class="grow"><small>${a}</small><b>${b}</b></div></div>`).join('')}</div><div class="card"><h3>Sık sorulanlar</h3><p class="mt">Cevabın büyük ihtimalle <a class="link" href="sss.html">Yardım Merkezi</a>’ndedir.</p></div></div></div>`, 'clio');
+  $('#cf').onsubmit = async e => { e.preventDefault(); if (!T.validate(e.target)) return; const v = formData(e.target); const r = await T.API.create('contact', v);
+    $('#cf-ok').innerHTML = '<div class="mt">' + T.successBox('Mesajın alındı', [['Talep no', r.id.slice(-6).toUpperCase()], ['Konu', v.topic]], `<a class="btn btn-light btn-sm" href="mailto:destek@tasitim.com?subject=${encodeURIComponent('[' + r.id.slice(-6).toUpperCase() + '] ' + v.topic)}&body=${encodeURIComponent(v.msg)}">E-posta ile de gönder</a>`) + '</div>'; e.target.reset(); };
+};
+T.pages.sss = () => {
+  simple('Yardım Merkezi', 'Taşıtım hakkında en çok sorulan sorular.', `<div style="max-width:820px"><div class="field mb"><input class="input" id="fq" type="search" placeholder="Soru ara…" aria-label="Soru ara"></div><div class="acc" id="faq"></div><div class="card mt-lg"><h3>Cevap bulamadın mı?</h3><p class="mt">Bize yaz, en kısa sürede dönelim.</p><a class="btn btn-primary mt" href="iletisim.html">İletişime geç</a></div></div>`, 'passat');
+  const draw = q => $('#faq').innerHTML = T.FAQ.filter(([a, b]) => !q || (a + b).toLocaleLowerCase('tr').includes(q)).map(([a, b]) => `<details><summary>${esc(a)}</summary><div>${esc(b)}</div></details>`).join('') || '<p class="muted">Sonuç yok.</p>';
+  draw(''); $('#fq').oninput = e => draw(e.target.value.toLocaleLowerCase('tr').trim());
+};
+T.pages.yasal = () => simple('Yasal metinler', 'Kullanım koşulları, gizlilik ve çerez politikası.', `<div class="article">
+  <h3 id="kosullar">Kullanım koşulları</h3><p>Taşıtım’daki örnek katalog ilanları tanıtım amaçlıdır. Kullanıcıların oluşturduğu ilanlardaki beyanlar ilan sahibine aittir. Taşıtım ödeme aracılığı yapmaz; satış, kiralama ve hizmet işlemleri ilgili taraflar arasında gerçekleşir.</p><p>Harici kaynaklardan (NHTSA, EPA, OpenStreetMap, Wikimedia, döviz servisleri) gelen veriler kaynağıyla birlikte sunulur. Doğruluk ve güncellik ilgili kaynağın sorumluluğundadır.</p>
+  <h3 id="gizlilik">Gizlilik ve KVKK aydınlatma metni</h3><p>Bu sürümde hesap, ilan, randevu, garaj ve tercih verilerin yalnızca kendi cihazındaki tarayıcı depolamasında tutulur; Taşıtım sunucularına gönderilmez. Şifren SHA-256 ile özetlenerek saklanır.</p><p>Harita, adres arama ve hava durumu gibi özellikler kullanıldığında, ilgili sorgu (ör. konum koordinatı) doğrudan ilgili açık servise iletilir. Konum yalnızca “Konumumu kullan” düğmesine bastığında, tarayıcının izniyle alınır.</p><p>Verilerini Hesabım › Ayarlar bölümünden indirebilir veya tamamen silebilirsin.</p>
+  <h3 id="cerez">Çerez politikası</h3><p>Zorunlu depolama; oturum, favoriler, karşılaştırma listesi ve tema tercihin için kullanılır. Analitik ve pazarlama çerezleri yalnızca onay verirsen etkinleştirilir; bu sürümde herhangi bir üçüncü taraf izleme kodu bulunmaz.</p><button class="btn btn-outline" data-cookie-prefs>Çerez tercihlerini değiştir</button></div>`, 'mercedes');
+T.pages.credits = () => {
+  simple('Görsel ve veri kaynakları', 'Taşıtım’da kullanılan açık API’ler ve fotoğrafların lisans bilgileri.', `<h2 class="mb">Bağlı açık API’ler</h2><div class="table-wrap"><table><thead><tr><th>Servis</th><th>Kullanım</th><th>Sağlayıcı</th></tr></thead><tbody>${[
+    ['Wikipedia & Wikimedia Commons API', 'Gerçek marka/model fotoğrafları ve lisans bilgisi', 'https://commons.wikimedia.org'],
+    ['OpenStreetMap Overpass API', 'Şarj, akaryakıt, servis, lastik, yıkama, otopark, kiralama, TÜVTÜRK noktaları', 'https://overpass-api.de'],
+    ['OpenStreetMap harita karoları', 'Haritalar (Leaflet)', 'https://www.openstreetmap.org/copyright'],
+    ['Nominatim', 'Adres arama ve ters coğrafi kodlama', 'https://nominatim.org'],
+    ['NHTSA vPIC', 'VIN çözümleme, marka ve model listeleri', 'https://vpic.nhtsa.dot.gov/api/'],
+    ['NHTSA Recalls / Complaints / NCAP', 'Geri çağırma, şikâyet ve güvenlik yıldızları', 'https://www.nhtsa.gov/nhtsa-datasets-and-apis'],
+    ['EPA FuelEconomy.gov', 'Resmî yakıt tüketimi, menzil, CO₂', 'https://www.fueleconomy.gov/feg/ws/'],
+    ['Truncgil Finans', 'Döviz ve altın kurları (Türkiye)', 'https://finans.truncgil.com'],
+    ['Frankfurter', 'ECB referans kurları (yedek)', 'https://frankfurter.dev'],
+    ['TCMB EVDS (isteğe bağlı)', 'Taşıt kredisi faiz oranı', 'https://evds2.tcmb.gov.tr'],
+    ['TürkiyeAPI', '81 il, ilçeler ve koordinatlar', 'https://turkiyeapi.dev'],
+    ['Nager.Date', 'Türkiye resmî tatilleri', 'https://date.nager.at'],
+    ['Open-Meteo', 'Hava durumu ve 7 günlük tahmin', 'https://open-meteo.com'],
+    ['OSRM', 'Şehirler arası sürüş mesafesi ve süresi', 'https://project-osrm.org']
+  ].map(([a, b, c]) => `<tr><td><b>${a}</b></td><td style="white-space:normal">${b}</td><td><a class="link" href="${c}" target="_blank" rel="noopener">${c.replace('https://', '')}</a></td></tr>`).join('')}</tbody></table></div>
+  <h2 class="mb mt-lg">Fotoğraflar</h2><p class="mb">Araç fotoğrafları Wikipedia sayfa görsellerinden ve Wikimedia Commons’tan, her birinin kendi özgür lisansıyla canlı olarak yüklenir.</p><div class="list" id="ph"><div class="item"><span class="spin" style="border-color:#0002;border-top-color:var(--ink)"></span> Yükleniyor…</div></div>
+  <p class="tiny mt">Uygulama ikonu ve logotipi Taşıtım’a aittir.</p>`, 'egea');
+  Promise.all(T.CARS.map(c => T.resolvePhoto(c, 640).then(p => [c, p]).catch(() => [c, null]))).then(r => {
+    $('#ph').innerHTML = r.map(([c, p]) => `<div class="item">${p ? `<img class="thumb" src="${esc(p.src)}" alt="">` : `<span class="thumb ph"></span>`}<div class="grow"><b>${esc(T.carName(c))}</b><small>${p ? `${esc(p.author)} · ${p.licenseUrl ? `<a class="link" href="${esc(p.licenseUrl)}" target="_blank" rel="noopener">${esc(p.license)}</a>` : esc(p.license)} · <a class="link" href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.file || 'Kaynak')}</a>` : 'Fotoğraf yüklenemedi (bağlantıyı kontrol et)'}</small></div></div>`).join('');
+  });
+};
+T.pages['404'] = () => simple('Sayfa bulunamadı', 'Aradığın sayfa taşınmış veya hiç var olmamış olabilir.', T.empty('route', 'Yolunu kaybettin gibi görünüyor', 'Ana sayfadan devam edebilir veya aramayı kullanabilirsin.', '<a class="btn btn-primary" href="index.html">Ana sayfa</a> <button class="btn btn-outline" data-palette>Ara</button>'));
+})();
