@@ -2,6 +2,14 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V21: gerçek fotoğraflarla canlı kontrol
+
+- Site GitHub Pages’te yayında: https://anilbarisacik.github.io/tasitim/ (depo: anilbarisacik/tasitim, gh-pages dalı).
+- Giriş fotoğrafının etiketi okunur beyaz karta taşındı; telefonda fotoğraf açıkta.
+- Kayan telefon bölümünde telefon artık yerinde sabit kalıyor (V15’ten kalan bir kural bozmuştu).
+- Yardım balonu oturum başına bir kez, 7 saniye görünür.
+- Başlıklar dengeli bölünüyor.
+
 ## V20: hata ve erişilebilirlik taraması
 
 - 44 sayfa × masaüstü/telefon × giriş yapılmış/yapılmamış: kırık bağlantı, konsol hatası, eksik etiket, taşma, "undefined/NaN" metni yok.
