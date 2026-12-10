@@ -1477,3 +1477,5 @@ img[data-photo],img[data-pq]{object-fit:cover}
 h1,h2,h3{text-wrap:balance}
 .checks li svg,.checks svg{color:var(--brand)}
 .story-phone{position:sticky;align-self:start}
+.story-phone{top:calc(64px + 50vh - 300px)}
+@media (max-width:640px){.h14-photo figcaption{display:none}.h14-art{height:600px}.h14-photo{aspect-ratio:4/3}}
