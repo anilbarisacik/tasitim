@@ -6,11 +6,13 @@ const { $, $$, esc, ic, tl, num, fdate, ago, qs, debounce, todayISO, formData } 
 
 /* ===================== ANA SAYFA ===================== */
 /* Telefon maketi: uygulamanın gerçek ekranlarını HTML ile çizer */
-T.phone = (screen, extra = '') => `<div class="phone14 ${extra}" aria-hidden="true"><div class="ph-notch"></div><div class="ph-scr" data-screen="${screen}">${T.phoneScreens()}</div></div>`;
+/* iPhone 17 Pro Max oranları: 78,0 × 163,4 mm gövde, 6,9" ekran, Dynamic Island, alüminyum çerçeve */
+T.phone = (screen, extra = '') => `<div class="phone14 ip17 ${extra}" aria-hidden="true"><i class="ipb act"></i><i class="ipb vu"></i><i class="ipb vd"></i><i class="ipb side"></i><i class="ipb cam"></i><div class="ph-scr" data-screen="${screen}"><div class="ph-island"></div>${T.phoneScreens()}<i class="ph-home"></i></div></div>`;
 T.phoneScreens = () => {
   const car = T.car('toyota'), rows = (l) => l.map(([i, a, b, c]) => `<div class="ps-row"><span class="ps-ic" style="--c:${c}">${ic(i)}</span><span><b>${a}</b><small>${b}</small></span>${ic('right')}</div>`).join('');
   const bar = `<div class="ps-tab">${['car', 'search', 'garage', 'wallet', 'user'].map((i, n) => `<span class="${n === 2 ? 'on' : ''}">${ic(i)}</span>`).join('')}</div>`;
-  const top = t => `<div class="ps-status"><b>9:41</b><span>●●● ▮</span></div><div class="ps-head"><b>${t}</b><span class="ps-av">AY</span></div>`;
+  const sb = `<span class="ps-sys"><svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.3-1.4A10.6 10.6 0 0 0 8 .3 10.6 10.6 0 0 0 .5 3.3l1.3 1.4A8.7 8.7 0 0 1 8 2.2Zm0 3.8c1.4 0 2.7.5 3.6 1.4l1.3-1.4A7 7 0 0 0 8 4a7 7 0 0 0-4.9 2l1.3 1.4C5.3 6.5 6.6 6 8 6Zm0 3.7c-.7 0-1.3.3-1.8.7L8 12l1.8-1.6c-.5-.4-1.1-.7-1.8-.7Z"/></svg><span class="ps-bat"><i></i></span></span>`;
+  const top = t => `<div class="ps-status"><b>9:41</b>${sb}</div><div class="ps-head"><b>${t}</b><span class="ps-av">AY</span></div>`;
   return `
   <section class="ps" data-s="garaj">${top('Garajım')}
     <div class="ps-plate"><span class="tr">TR</span>34 TSM 2026</div>
@@ -55,9 +57,12 @@ T.pages.index = () => {
       <h1>Arabanın her işi, tek uygulamada.</h1>
       <p class="h14-lead">Aracını <mark class="hl r">al, sat, değerle</mark>; kredisini ve kaskosunu karşılaştır. Garajına eklediğin aracın <mark class="hl y">muayenesini, masrafını, yakıtını</mark> tek yerden takip et, her işlemde <mark class="hl g">Taşıtım Puan</mark> kazan.</p>
       <form class="plate14" id="plate-form" novalidate>
-        <label for="plate-in">Plakanla başla</label>
-        <div class="plate14-row"><div class="plate14-in"><span class="tr">TR</span><input id="plate-in" name="plate" autocomplete="off" spellcheck="false" maxlength="11" placeholder="34 ABC 123" aria-describedby="plate-msg"></div><button class="btn btn-accent btn-lg" type="submit">Garajıma ekle</button></div>
-        <p class="plate-msg" id="plate-msg">Ücretsiz. Plakan yalnızca senin hesabında görünür.</p>
+        <label for="plate-in">Plakanı yaz, aracını garajına ekle</label>
+        <div class="pl-row">
+          <div class="pl-plate"><span class="pl-tr" aria-hidden="true"><b>TR</b></span><input id="plate-in" name="plate" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" inputmode="text" placeholder="34 ABC 123" aria-describedby="plate-msg"><span class="pl-ok" aria-hidden="true">${ic('check')}</span></div>
+          <button class="btn btn-accent btn-lg" type="submit">Garajıma ekle</button>
+        </div>
+        <p class="plate-msg" id="plate-msg" aria-live="polite"><span class="pl-city"></span><span class="pl-hint">Ücretsiz. Plakan yalnızca senin hesabında görünür.</span></p>
       </form>
     </div>
     <div class="h14-art">
@@ -130,11 +135,21 @@ T.pages.index = () => {
   <section class="s14 final14"><div class="wrap"><div class="final-card"><h2>Hesabını saniyeler içinde aç.</h2><p class="lead14">Ücretsiz hesap aç, 250 puanla başla.</p><button class="btn btn-light btn-lg" data-register>Hesap aç</button></div></div></section>`;
 
   /* plaka */
-  const pf = $('#plate-form'), pin = $('#plate-in'), msg = $('#plate-msg');
-  pin.addEventListener('input', () => { const p = pin.selectionStart; pin.value = pin.value.toLocaleUpperCase('tr').replace(/[^0-9A-ZÇĞİÖŞÜ ]/g, ''); pin.setSelectionRange(p, p); msg.classList.remove('err'); msg.textContent = 'Ücretsiz. Plakan yalnızca senin hesabında görünür.'; });
+  const IL = 'Adana Adıyaman Afyonkarahisar Ağrı Amasya Ankara Antalya Artvin Aydın Balıkesir Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale Çankırı Çorum Denizli Diyarbakır Edirne Elazığ Erzincan Erzurum Eskişehir Gaziantep Giresun Gümüşhane Hakkâri Hatay Isparta Mersin İstanbul İzmir Kars Kastamonu Kayseri Kırklareli Kırşehir Kocaeli Konya Kütahya Malatya Manisa Kahramanmaraş Mardin Muğla Muş Nevşehir Niğde Ordu Rize Sakarya Samsun Siirt Sinop Sivas Tekirdağ Tokat Trabzon Tunceli Şanlıurfa Uşak Van Yozgat Zonguldak Aksaray Bayburt Karaman Kırıkkale Batman Şırnak Bartın Ardahan Iğdır Yalova Karabük Kilis Osmaniye Düzce'.split(' ');
+  T.IL = IL;
+  const pf = $('#plate-form'), pin = $('#plate-in'), msg = $('#plate-msg'), city = $('.pl-city', msg), hint = $('.pl-hint', msg);
+  const RX = /^(0[1-9]|[1-7][0-9]|8[01])([A-PR-VYZ]{1,3})(\d{2,4})$/;
+  const fmt = v => { const r = v.toLocaleUpperCase('tr').replace(/İ/g, 'I').replace(/[^0-9A-PR-VYZ]/g, ''); const m = r.match(/^(\d{0,2})([A-Z]{0,3})(\d{0,4})/); return !m ? '' : !m[2] ? m[1] : [m[1], m[2], m[3]].filter(Boolean).join(' '); };
+  const sync = () => {
+    const raw = pin.value.replace(/\s/g, ''), m = raw.match(RX), code = +raw.slice(0, 2);
+    pf.classList.toggle('valid', !!m); msg.classList.remove('err');
+    city.innerHTML = raw.length >= 2 && code >= 1 && code <= 81 ? `${ic('pin')}${IL[code - 1]}` : '';
+    hint.textContent = m ? 'Geçerli plaka. Ekle’ye bas, aracın garajında.' : raw.length ? 'İl kodu, 1–3 harf ve 2–4 rakam.' : 'Ücretsiz. Plakan yalnızca senin hesabında görünür.';
+  };
+  pin.addEventListener('input', () => { const end = pin.selectionStart === pin.value.length; pin.value = fmt(pin.value); if (end) pin.setSelectionRange(pin.value.length, pin.value.length); sync(); });
   pf.onsubmit = e => {
-    e.preventDefault(); const m = pin.value.replace(/\s/g, '').match(/^(0[1-9]|[1-7][0-9]|8[01])([A-ZÇĞİÖŞÜ]{1,3})(\d{2,5})$/);
-    if (!m) { msg.textContent = 'Plakayı il kodu, harf ve rakamlarla yaz. Örnek: 34 ABC 123'; msg.classList.add('err'); pin.focus(); return; }
+    e.preventDefault(); const m = pin.value.replace(/\s/g, '').match(RX);
+    if (!m) { hint.textContent = 'Plakayı il kodu, harf ve rakamlarla yaz. Örnek: 34 ABC 123'; msg.classList.add('err'); pf.classList.add('shake'); setTimeout(() => pf.classList.remove('shake'), 400); pin.focus(); return; }
     location.href = 'garaj.html?ekle=1&plaka=' + encodeURIComponent(`${m[1]} ${m[2]} ${m[3]}`);
   };
 
