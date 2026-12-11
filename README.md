@@ -2,6 +2,12 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V23: 36 araç
+
+- 27 yeni model eklendi (toplam 36): Megane, i20, C-HR, Duster, 2008, 3008, Corsa, Astra ST, Golf GTI, Polo GTI, T-Roc, Octavia Combi, Superb Combi, Civic, Tucson, Sportage, Qashqai, Focus ST, Kuga, C4, A3 Sedan, 320d, C 180, XC60, Tiggo 7 Pro Max, Seal U DM-i, Model 3.
+- Her biri Wikimedia Commons’tan seçilmiş yüksek çözünürlüklü gerçek fotoğraf; 24’ünde plakanın köşeleri ölçülüp Türk plakası oturtuldu, siyah bayi plakalarında tutucu modu. Kuga, C4 ve XC60 fotoğraflarında ön plaka yok.
+- Service worker: sayfalar artık önce ağdan geliyor, ziyaretçiler eski sürümü görmüyor.
+
 ## V22: iPhone 17 Pro Max, Türk plakaları, plaka alanı
 
 - Telefon maketleri iPhone 17 Pro Max oranlarında (78,0 × 163,4 mm → 300 × 628 px): Deep Blue alüminyum çerçeve, Dynamic Island, yan tuşlar ve Camera Control, gerçek durum çubuğu simgeleri.
