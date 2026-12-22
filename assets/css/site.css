@@ -1560,3 +1560,6 @@ img.ok~.trp-ov{opacity:1}
 .lst-more p{font-size:14px}
 .lst-more[hidden],.lst-more button[hidden]{display:none}
 @media (max-width:640px){.brandgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* V24.1: kayan telefon adımları sıkılaştırıldı */
+@media (min-width:981px){.step14{min-height:400px}}
+@media (max-width:980px){.step14{padding:18px 0}.step-ph{margin-top:18px;margin-bottom:-14px}}
