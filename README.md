@@ -2,6 +2,11 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V24.2: karşılaştırma
+
+- Karşılaştırma sayfasından doğrudan araç seçilebilir, hazır karşılaştırmalar ve paylaşılabilir bağlantı (`?ids=`) eklendi.
+- Tüm sayfalardaki düğmeler masaüstü ve telefonda tek tek tıklanarak test edildi.
+
 ## V24: daha kolay gezinme
 
 - Ana sayfadaki ilan şeridinde hızlı süzgeçler: öne çıkanlar, SUV, elektrikli ve hibrit, 1,5 milyon ₺ altı, 2023 ve sonrası, Select.

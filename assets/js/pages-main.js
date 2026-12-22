@@ -351,16 +351,26 @@ T.pages.arac = () => {
 
 /* ===================== KARŞILAŞTIR ===================== */
 T.pages.karsilastir = () => {
+  const qIds = (new URLSearchParams(location.search).get('ids') || '').split(',').map(x => x.trim()).filter(x => T.car(x)).slice(0, 3);
+  if (qIds.length) T.Store.set('compare', qIds);
+  const all = T.CARS.slice().sort((a, b) => T.carName(a).localeCompare(T.carName(b), 'tr'));
+  const pairs = [['togg', 'tesla', 'Elektrikli SUV'], ['egea', 'clio', 'Şehir için ekonomik'], ['passat', 'superb', 'Geniş sedan'], ['tucson', 'sportage', 'Aile SUV’u']].filter(p => T.car(p[0]) && T.car(p[1]));
+  const picker = cars => cars.length >= 3 ? '' : `<form class="cmp-pick" id="cmp-pick"><label class="sr-only" for="cmp-sel">Karşılaştırmaya araç ekle</label><select id="cmp-sel" required><option value="">Araç seç…</option>${all.filter(c => !cars.some(x => x.id === c.id)).map(c => `<option value="${esc(c.id)}">${esc(T.carName(c))} · ${c.year} · ${tl(c.price)}</option>`).join('')}</select><button class="btn btn-primary">Ekle</button></form>`;
   const draw = () => {
     const cars = T.cmp().map(T.car).filter(Boolean);
+    if (cars.length >= 2) history.replaceState(null, '', 'karsilastir.html?ids=' + cars.map(c => c.id).join(','));
+    else if (location.search) history.replaceState(null, '', 'karsilastir.html');
     const rows = [['Fiyat', c => tl(c.price), 'price', 'min'], ['Model yılı', c => c.year, 'year', 'max'], ['Kilometre', c => num(c.km) + ' km', 'km', 'min'], ['Yakıt', c => c.fuel], ['Vites', c => c.gear], ['Kasa', c => c.body], ['Motor', c => c.engine || '—'], ['Güç', c => c.hp ? c.hp + ' hp' : '—', 'hp', 'max'], ['Hasar kaydı', c => c.tramer ? tl(c.tramer) : 'Yok', 'tramer', 'min'], ['Şehir', c => c.city], ['Select', c => c.select ? '✓' : '—']];
     const best = (k, m) => { const v = cars.map(c => +c[k] || 0); return m === 'min' ? Math.min(...v) : Math.max(...v); };
     $('#app').innerHTML = `<section class="page-hero"><div class="wrap"><nav class="crumbs"><a href="index.html">Ana sayfa</a><span>/</span><span>Karşılaştır</span></nav><h1>Araç karşılaştırma</h1><p>En fazla 3 aracı yan yana incele. En iyi değerler vurgulanır.</p></div></section>
-    <div class="wrap page">${cars.length < 2 ? T.empty('layers', cars.length ? 'Bir araç daha seç' : 'Karşılaştırma listen boş', 'İlan kartlarındaki “Karşılaştır” kutusunu işaretleyerek en az iki araç seç.', '<a class="btn btn-primary" href="araclar.html">Araçlara git</a>') : `
+    <div class="wrap page">${cars.length < 2 ? `<div class="cmp-empty">${T.empty('layers', cars.length ? 'Bir araç daha seç' : 'Karşılaştırmak istediğin araçları seç', cars.length ? esc(T.carName(cars[0])) + ' listende. Yanına koymak istediğin aracı aşağıdan seç.' : 'Aşağıdan en fazla 3 araç seç ya da ilan kartlarındaki “Karşılaştır” kutusunu işaretle.', picker(cars))}${cars.length ? '' : `<div class="cmp-sugg"><h3>Hazır karşılaştırmalar</h3><div class="cmp-pairs">${pairs.map(([a, b, t]) => `<a class="cmp-pair" href="karsilastir.html?ids=${a},${b}"><span class="cmp-thumbs">${T.img(T.car(a), 320)}${T.img(T.car(b), 320)}</span><b>${esc(T.carName(T.car(a)))} ile ${esc(T.carName(T.car(b)))}</b><small class="muted">${t}</small></a>`).join('')}</div></div>`}</div>` : `
       <div class="table-wrap"><table><thead><tr><th style="width:180px"></th>${cars.map(c => `<th style="text-transform:none;letter-spacing:0;background:var(--bg)"><div class="car-media" style="border-radius:10px;width:260px;max-width:100%">${T.img(c, 640)}</div><a href="${T.carHref(c)}" style="display:block;margin-top:10px;font:800 16px var(--display);color:var(--ink)">${esc(T.carName(c))}</a><span class="small muted">${esc(c.trim || '')}</span><br><button class="link small" data-rm="${esc(c.id)}">Listeden çıkar</button></th>`).join('')}</tr></thead>
       <tbody>${rows.map(([n, f, k, m]) => `<tr><td><b>${n}</b></td>${cars.map(c => `<td style="${k && m && +c[k] === best(k, m) ? 'color:var(--green);font-weight:800' : ''}">${esc(f(c))}</td>`).join('')}</tr>`).join('')}
       <tr><td><b>Donanım</b></td>${cars.map(c => `<td style="white-space:normal;font-size:13px">${(c.features || []).map(esc).join(', ') || '—'}</td>`).join('')}</tr></tbody></table></div>
-      <div class="row mt"><button class="btn btn-outline" id="clr">Listeyi temizle</button><a class="btn btn-ghost" href="araclar.html">Araç ekle</a></div>`}</div>`;
+      <div class="row mt cmp-acts">${picker(cars)}<button class="btn btn-ghost" type="button" id="cmp-share">${ic('share')} Bağlantıyı kopyala</button><button class="btn btn-outline" type="button" id="clr">Listeyi temizle</button></div>`}</div>`;
+    T.hydratePhotos?.($('#app'));
+    $('#cmp-pick') && ($('#cmp-pick').onsubmit = e => { e.preventDefault(); const v = $('#cmp-sel').value; if (!v) return; if (T.toggleCmp(v) !== false) draw(); });
+    $('#cmp-share') && ($('#cmp-share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); T.toast('Karşılaştırma bağlantısı kopyalandı.'); } catch (e) { T.toast('Bağlantı: ' + location.href); } });
     $$('[data-rm]').forEach(b => b.onclick = () => { T.Store.set('compare', T.cmp().filter(x => x !== b.dataset.rm)); draw(); });
     $('#clr') && ($('#clr').onclick = () => { T.Store.set('compare', []); draw(); });
   };
