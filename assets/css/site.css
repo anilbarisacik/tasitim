@@ -1575,3 +1575,67 @@ img.ok~.trp-ov{opacity:1}
 .cmp-pair b{font-size:14px;line-height:1.3}
 @media (max-width:900px){.cmp-pairs{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.cmp-pairs{grid-template-columns:1fr}.cmp-pick select{min-width:100%}}
+
+/* V25 — local, unaltered car photography and streamlined discovery. */
+.hero-accent{color:var(--accent,#2B3CFF)}
+.hero-quick{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:20px}
+.hero-link{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--ink);text-decoration:none}
+.hero-link:hover{text-decoration:underline}
+.hero-link svg{width:18px;height:18px}
+.hero-photo-tag,.tr-source{display:inline-flex!important;align-items:center;gap:7px;background:#fff!important;color:#172038!important;border:1px solid #e4e9f4!important;font-weight:700;box-shadow:0 2px 12px #14204519}
+.hero-photo-tag{position:absolute;top:14px;right:14px;z-index:3;padding:7px 10px;border-radius:9px;font-size:12px}
+.tr-dot{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:20px;padding:0 4px;background:#2242b8;color:white;border-radius:4px;font-size:10px;line-height:1;letter-spacing:.025em;font-weight:800}
+.v25-search{padding:22px 0 12px}
+.market-search{display:grid;grid-template-columns:minmax(160px,.9fr) minmax(190px,1.45fr) minmax(145px,.8fr) auto;align-items:end;gap:16px;padding:20px;background:var(--card,#fff);border:1px solid var(--line,#dce1ed);border-radius:20px;box-shadow:0 6px 30px #1123400a}
+.market-label{align-self:center;display:flex;flex-direction:column;gap:3px}
+.market-label b{font-size:18px}
+.market-label small{font-size:12px;color:var(--muted)}
+.market-search label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.market-search input,.market-search select{height:48px;width:100%;min-width:0;background:var(--bg);border:1px solid var(--line,#dce1ed);border-radius:10px;color:var(--ink);font:inherit;font-size:14px;padding:0 12px}
+.market-search button{height:48px;white-space:nowrap}
+.v25-mosaic .m-tile.big{background:linear-gradient(140deg,#111c48,#213b95)}
+.v25-mosaic .m-tile.big .m-ph img{object-position:50% 50%;object-fit:cover}
+.v25-mosaic .m-tile:not(.big){min-height:245px}
+.v25-mosaic .m-tile:not(.big)::after{background:linear-gradient(180deg,transparent 30%,#0c1423e6)}
+.v25-source-note{font-size:12px;color:var(--muted);margin:13px 0 0}
+.v25-source-note a{text-decoration:underline;text-underline-offset:3px}
+.v25-list-note{font-size:13px;color:var(--muted);margin:6px 0 18px;max-width:760px}
+.v25-media{isolation:isolate}
+.car-photo-link{position:absolute;inset:0;display:block;z-index:1}
+.car-photo-link:focus-visible{outline:3px solid #5976ff;outline-offset:-4px}
+.v25-media .loc,.v25-media .car-badges{pointer-events:none}
+.v25-media .car-badges .badge{font-size:11px}
+.car-trim{min-height:20px}
+.active-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
+.active-filters:empty{display:none}
+.active-filters button{display:inline-flex;gap:5px;align-items:center;padding:7px 10px;border:1px solid var(--line,#e1e7f0);background:var(--bg);color:var(--ink);border-radius:999px;font-size:12px;font-weight:600;cursor:pointer}
+.active-filters button:hover{border-color:var(--accent,#2b3cff)}
+.active-filters button svg{width:13px;height:13px}
+.v25-gallery{background:#141c2e}
+.v25-gallery img{object-fit:contain!important;transform:none!important;object-position:center!important}
+.v25-gallery .car-badges{pointer-events:none}
+.photo-zoom{position:absolute;bottom:14px;right:14px;display:flex;align-items:center;gap:7px;border:none;background:#fff;color:#17203a;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;z-index:3;box-shadow:0 3px 20px #0003}
+.photo-zoom svg{width:16px;height:16px}
+.v25-credit{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin-top:-6px;line-height:1.5;flex-wrap:wrap}
+.v25-credit svg{width:14px;height:14px;vertical-align:middle}
+.v25-credit a{text-decoration:underline;text-underline-offset:2px}
+.v25-demo-note{display:flex;align-items:flex-start;gap:8px;padding:11px 12px;margin:12px 0 6px;background:var(--bg);border:1px solid var(--line,#e1e7f0);border-radius:10px;font-size:12px;line-height:1.55;color:var(--muted)}
+.v25-demo-note svg{width:18px;height:18px;flex:none;color:var(--accent,#2b3cff)}
+.photo-dialog{max-width:min(1000px,94vw)!important}
+.full-car-photo{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:10px;background:#101524}
+@media(max-width:900px){.market-search{grid-template-columns:1fr 1fr}.market-label{grid-column:1/-1}.market-search button{grid-column:1/-1}}
+@media(max-width:640px){.hero-photo-tag{font-size:10px;right:10px;top:10px}.hero-quick{gap:13px}.market-search{padding:15px;gap:10px;grid-template-columns:1fr}.market-label,.market-search button{grid-column:auto}.v25-search{padding:10px 0}.v25-credit{font-size:11px}.v25-mosaic .m-tile:not(.big){min-height:220px}.photo-zoom{bottom:10px;right:10px;font-size:11px}}
+/* Keep the photographed car and original front plate visible in the opening composition. */
+.h14-art{height:570px}
+.h14-photo{width:100%;top:10px;aspect-ratio:16/10}
+.h14-photo figcaption{left:14px;right:auto;bottom:14px;max-width:calc(100% - 28px)}
+.h14-art .ip17{left:auto;right:-6px;bottom:0;transform:scale(.55);transform-origin:right bottom;margin-left:0;animation:none}
+.h14-note{left:5px;right:auto;bottom:24px}
+.tick.offline{min-width:0}
+.tick.offline .tick-in{animation:none;display:flex;flex-wrap:wrap;font-size:13px}
+@media(max-width:980px) and (min-width:641px){.h14-art{height:490px}.h14-art .ip17{transform:scale(.48)}}
+@media(max-width:640px){.h14-art{height:450px;margin-top:15px}.h14-photo{top:0;aspect-ratio:4/3}.h14-art .ip17{transform:scale(.45);right:-2px;bottom:0;left:auto;margin-left:0}.h14-photo figcaption{display:none}.h14-note{display:none}}
+.v25-credit{margin-top:0;padding:3px 0}
+.v25-credit[hidden]{display:none}
+.v25-mobile-summary{display:none}
+@media(max-width:640px){.v25-mobile-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.v25-mobile-summary div{display:flex;flex-direction:column;gap:1px}.v25-mobile-summary small{font-size:12px;color:var(--muted)}.v25-mobile-summary b{font-size:19px;color:var(--ink)}.v25-mobile-summary strong{font-size:24px;letter-spacing:-.025em;color:var(--ink)}.v25-mobile-summary a{flex:none}}

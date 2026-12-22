@@ -1,6 +1,17 @@
-# Taşıtım V12
+# Taşıtım V25.0
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
+
+## V25.0 — Türkiye çekimleri, hızlı keşif ve yerel görsel paketi
+
+- Katalog 36 araçtan **55 örnek araca** genişletildi. Önceki araç sayfaları korunmuştur.
+- İstanbul'da çekilmiş, orijinal Türk plakaları fotoğraf üzerinde görünen **20** farklı araç görseli kullanıldı. Togg T10X için ayrıca Ankara çekimi kullanılmıştır; plaka türü doğrulanmadığından Türk plakalı filtreye dahil değildir.
+- Örnek ilanlardaki yapay plaka bindirmeleri kaldırıldı. Kalan model fotoğrafları temsili fotoğraf olarak etiketlenmiştir.
+- Tüm 55 araç görseli WebP biçiminde, kaynak sayfası, fotoğrafçı ve lisans bilgileriyle assets/img/cars/ ve assets/js/photos-v25.js içinde paketlenmiştir. Orijinal görüntü içeriği ve plakalar korunur; yalnızca yeniden boyutlandırma ve format dönüşümü yapılmıştır.
+- Ana sayfada yeni Türk plakalı fotoğraf vitrini, marka/model ve şehir araması; ilanlarda “Türk plakalı fotoğraf” filtresi, aktif filtreyi tek tıkla kaldırma ve fotoğraftan detay sayfasına erişim.
+- Araç detayında tam fotoğraf görüntüleyici, görünür kaynak atfı ve örnek ilan açıklaması.
+- Yeni sürüm service worker paketi ve yerel fotoğraf önbelleği. Harici API'ler, döviz kurları ve haritalar için ağ erişimi gerekir.
+- Katalog fiyatları, donanım ve kilometreler **örnek** verilerdir; fotoğraftaki gerçek araçlar için satış, hasar kaydı veya satıcı yetkisi doğrulanmış değildir. Gerçek satış ilanı için araç sahibinin kendi fotoğrafı ve bilgileri gerekir.
 
 ## V24.2: karşılaştırma
 
@@ -124,7 +135,7 @@ Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, de
 
 API yanıtları önbelleğe alınır. Bir servis yanıt vermezse sayfa çökmez; kullanıcıya açık bir mesaj gösterilir.
 
-## Stüdyo görselleri
+## Eski stüdyo görselleri (V25’te devre dışı)
 
 Katalogdaki 9 aracın arka planı, seçilen Wikimedia Commons fotoğraflarından yapay zekâ ile temizlendi. Her aracın vektör silüeti `assets/js/cutouts.js` dosyasında saklanıyor. Site, fotoğrafı Commons'tan çekip bu silüete göre kesiyor ve aracı renkli bir stüdyo zemininde gölgesiyle gösteriyor. Fotoğrafçı ve lisans bilgisi korunuyor.
 
@@ -148,7 +159,7 @@ Ayar yapılmazsa veriler kullanıcının tarayıcısında (`localStorage`) tutul
 ## Dosya yapısı
 
 ```
-index.html, araclar.html, arac-*.html …   44 sayfa
+index.html, araclar.html, arac-*.html …   90 sayfa
 assets/css/site.css                        tek tasarım sistemi (açık ve koyu tema)
 assets/js/data.js                          hizmetler, katalog, rehberler, parçalar
 assets/js/api.js                           veri katmanı + tüm harici API'ler
@@ -159,7 +170,7 @@ manifest.webmanifest, sw.js                PWA ve çevrimdışı önbellek
 
 ## Bilinçli sınırlar
 
-- **Katalog:** Katalogdaki 9 ilan örnektir. Kullanıcıların açtığı ilanlar gerçek kayıt olarak yayınlanır.
+- **Katalog:** Katalogdaki 55 ilan örnektir; fotoğraflar gerçek satılık ilanlara ait değildir. Kullanıcının eklediği kayıtlar varsayılan olarak yalnızca kendi tarayıcısında saklanır.
 - **Değerleme:** Model tabanlı bir tahmindir. Canlı ilan piyasası verisiyle beslenmez; Türkiye'de bunun için açık bir API yoktur.
 - **Türkiye'ye özel kayıtlar:** TRAMER, e-Devlet ve TÜVTÜRK açık API sunmaz. İlgili sayfalarda resmî kanallara bağlantı verilir.
 - **Yakıt fiyatları ve indirimleri:** Akaryakıt pompa fiyatları için açık bir API yoktur, kullanıcı fiyatı kendisi girer. Yakıt indirimleri bir akaryakıt markasıyla anlaşma gerektirir; kampanya altyapısı (`campaigns`) hazırdır.

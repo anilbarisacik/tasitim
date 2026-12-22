@@ -9,7 +9,7 @@ const { $, $$, esc, ic, tl, num, fdate, ago, qs, debounce, todayISO, formData } 
 /* iPhone 17 Pro Max oranları: 78,0 × 163,4 mm gövde, 6,9" ekran, Dynamic Island, alüminyum çerçeve */
 T.phone = (screen, extra = '') => `<div class="phone14 ip17 ${extra}" aria-hidden="true"><i class="ipb act"></i><i class="ipb vu"></i><i class="ipb vd"></i><i class="ipb side"></i><i class="ipb cam"></i><div class="ph-scr" data-screen="${screen}"><div class="ph-island"></div>${T.phoneScreens()}<i class="ph-home"></i></div></div>`;
 T.phoneScreens = () => {
-  const car = T.car('toyota'), rows = (l) => l.map(([i, a, b, c]) => `<div class="ps-row"><span class="ps-ic" style="--c:${c}">${ic(i)}</span><span><b>${a}</b><small>${b}</small></span>${ic('right')}</div>`).join('');
+  const car = T.car('egea'), rows = (l) => l.map(([i, a, b, c]) => `<div class="ps-row"><span class="ps-ic" style="--c:${c}">${ic(i)}</span><span><b>${a}</b><small>${b}</small></span>${ic('right')}</div>`).join('');
   const bar = `<div class="ps-tab">${['car', 'search', 'garage', 'wallet', 'user'].map((i, n) => `<span class="${n === 2 ? 'on' : ''}">${ic(i)}</span>`).join('')}</div>`;
   const sb = `<span class="ps-sys"><svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.3-1.4A10.6 10.6 0 0 0 8 .3 10.6 10.6 0 0 0 .5 3.3l1.3 1.4A8.7 8.7 0 0 1 8 2.2Zm0 3.8c1.4 0 2.7.5 3.6 1.4l1.3-1.4A7 7 0 0 0 8 4a7 7 0 0 0-4.9 2l1.3 1.4C5.3 6.5 6.6 6 8 6Zm0 3.7c-.7 0-1.3.3-1.8.7L8 12l1.8-1.6c-.5-.4-1.1-.7-1.8-.7Z"/></svg><span class="ps-bat"><i></i></span></span>`;
   const top = t => `<div class="ps-status"><b>9:41</b>${sb}</div><div class="ps-head"><b>${t}</b><span class="ps-av">AY</span></div>`;
@@ -39,6 +39,7 @@ T.phoneScreens = () => {
 
 T.pages.index = () => {
   const cars = T.allCars();
+  const heroCar = T.car('q2');
   const pastel = ['#FFD5DE', '#D3DAFF', '#C6F0DA', '#FFE7A0', '#E2D4FF'], icons = { HOSGELDIN: 'star', YIKAMA150: 'drop', EKSPERTIZ10: 'shield', PARCA250: 'gear', SERVIS20: 'wrench' };
   const where = { HOSGELDIN: 'Tüm hizmetler', YIKAMA150: 'Yıkama', EKSPERTIZ10: 'Ekspertiz', PARCA250: 'Yedek parça', SERVIS20: 'Servis' };
   const link = { HOSGELDIN: 'cuzdan.html', YIKAMA150: 'yikama.html', EKSPERTIZ10: 'ekspertiz.html', PARCA250: 'yedek-parca.html', SERVIS20: 'servis.html' };
@@ -54,7 +55,7 @@ T.pages.index = () => {
   $('#app').innerHTML = `
   <section class="h14"><div class="wrap h14-grid">
     <div class="h14-txt">
-      <h1>Arabanın her işi, tek uygulamada.</h1>
+      <h1>Taşıtına dair her şey, <span class="hero-accent">tek yerde.</span></h1>
       <p class="h14-lead">Aracını <mark class="hl r">al, sat, değerle</mark>; kredisini ve kaskosunu karşılaştır. Garajına eklediğin aracın <mark class="hl y">muayenesini, masrafını, yakıtını</mark> tek yerden takip et, her işlemde <mark class="hl g">Taşıtım Puan</mark> kazan.</p>
       <form class="plate14" id="plate-form" novalidate>
         <label for="plate-in">Plakanı yaz, aracını garajına ekle</label>
@@ -64,9 +65,10 @@ T.pages.index = () => {
         </div>
         <p class="plate-msg" id="plate-msg" aria-live="polite"><span class="pl-city"></span><span class="pl-hint">Ücretsiz. Plakan yalnızca senin hesabında görünür.</span></p>
       </form>
+      <div class="hero-quick"><a class="hero-link" href="araclar.html?trphoto=1">${ic('search')} Araçları keşfet ${ic('right')}</a><a class="hero-link" href="arac-sat.html">${ic('plus')} İlan ver</a></div>
     </div>
     <div class="h14-art">
-      <figure class="h14-photo">${T.img(T.car('togg'), 1600)}<figcaption><span class="fc-t"><b>Togg T10X</b><span>2024 · 12.600 km · ₺1.895.000</span></span><a href="${T.carHref(T.car('togg'))}">İlana git</a></figcaption></figure>
+      <figure class="h14-photo">${T.img(heroCar, 1600, 'fetchpriority="high"')}<span class="hero-photo-tag"><span class="tr-dot">TR</span> İstanbul · Gerçek çekim</span><figcaption><span class="fc-t"><b>${esc(T.carName(heroCar))}</b><span>Türkiye'de çekilmiş orijinal fotoğraf</span></span><a href="${T.carHref(heroCar)}">İncele</a></figcaption></figure>
       <div class="plate-card" aria-hidden="true"><span class="tr">TR</span><b>34 TSM 2026</b></div>
       ${T.phone('garaj', 'hero-phone')}
       <div class="h14-note" aria-hidden="true"><span class="ps-ic" style="--c:#E5484D">${ic('calendar')}</span><span><b>Muayene yaklaşıyor</b><small>12 gün kaldı · randevu al</small></span></div>
@@ -76,9 +78,16 @@ T.pages.index = () => {
     <div class="h14-apps"><button class="appb" data-install>${ic('download')}<span><small>Ücretsiz</small><b>Telefonuna yükle</b></span></button><a class="appb" href="hakkimizda.html#mobil">${ic('apple')}<span><small>App Store · Google Play</small><b>Yakında</b></span></a></div></div>
   </section>
 
+  <section class="v25-search"><div class="wrap"><form class="market-search" action="araclar.html" method="get">
+    <div class="market-label"><b>Aradığın aracı bul</b><small>${cars.length} örnek ve kullanıcı ilanı</small></div>
+    <label><span>Marka veya model</span><input name="q" type="search" placeholder="Örn. Fiat Egea, BMW, SUV"></label>
+    <label><span>Şehir</span><select name="city"><option value="">Tüm şehirler</option>${[...new Set(cars.map(c=>c.city))].sort((a,b)=>a.localeCompare(b,'tr')).map(city=>`<option>${esc(city)}</option>`).join('')}</select></label>
+    <button class="btn btn-accent btn-lg" type="submit">${ic('search')} Araç ara</button>
+  </form></div></section>
   <section class="s14 mosaic14"><div class="wrap">
-    <div class="head14"><div><h2>Haftanın seçkileri</h2><p class="lead14">Ekspertizli, şasi geçmişi sorgulanmış Taşıtım Select ilanlarından seçtiklerimiz.</p></div><a class="btn btn-outline" href="select.html">Tüm Select ilanları</a></div>
-    <div class="mosaic">${['rr-sport', 'mercedes', 'togg', 'tesla'].map((id, i) => { const c = T.car(id); return `<a class="m-tile ${i ? '' : 'big'}" href="${T.carHref(c)}"><span class="m-ph">${T.img(c, i ? 960 : 1600, `loading="lazy" style="object-position:${i ? c.crop : '55% 60%'}"`)}</span><span class="m-cap"><span class="m-tags">${c.select ? `<i>${ic('shield')} Select</i>` : ''}${c.tramer === 0 ? '<i>Hasar kaydı yok</i>' : ''}</span><b>${esc(c.brand)} ${esc(c.model)}</b><small>${esc(c.trim || '')} · ${c.year} · ${num(c.km)} km</small><strong>${tl(c.price)}</strong>${i ? '' : '<em class="m-go">İlanı incele</em>'}</span></a>`; }).join('')}</div>
+    <div class="head14"><div><h2>Türkiye'den gerçek araç fotoğrafları</h2><p class="lead14">Sokakta çekilmiş, orijinal Türk plakalı araçlar. Fotoğraflar temsili ilanlarla eşleştirilmiştir.</p></div><a class="btn btn-outline" href="araclar.html?trphoto=1">Tümünü keşfet ${ic('right')}</a></div>
+    <div class="mosaic v25-mosaic">${['egea','kodiaq','jaecoo','ranger'].map((id,i)=>{const c=T.car(id);return `<a class="m-tile ${i?'':'big'}" href="${T.carHref(c)}"><span class="m-ph">${T.img(c,i?960:1600,'loading="lazy" style="object-position:50% 50%"')}</span><span class="m-cap"><span class="m-tags"><i>TR · ${esc(c.imageCredit.city)}</i></span><b>${esc(c.brand)} ${esc(c.model)}</b><small>Örnek ilan · ${c.year} · ${num(c.km)} km</small><strong>${tl(c.price)}</strong>${i?'':'<em class="m-go">Aracı incele</em>'}</span></a>`;}).join('')}</div>
+    <p class="v25-source-note"><a href="photo-credits.html">Fotoğraf kaynakları ve lisanslar</a> · Plakalar sonradan eklenmemiştir.</p>
   </div></section>
 
   <section class="s14 buy14"><div class="wrap two14">
@@ -86,7 +95,7 @@ T.pages.index = () => {
       <p class="lead14">İlanları karşılaştır, şasi numarasını sorgula, <mark class="hl b">ekspertiz randevunu</mark> buradan al. Satarken fiyat aralığını gör, ilanını dakikalar içinde yayınla. <mark class="hl r">İlan vermek ücretsiz.</mark></p>
       <div class="trio">${[['Al', 'Gerçek fotoğraflı ilanlar, güvenlik puanı ve geri çağırma kontrolü.', 'araclar.html'], ['Değerle', 'Model, yıl ve kilometreye göre bugünkü fiyat aralığı.', 'degerleme.html'], ['Sat', 'Dört adımda ilan, teklifler ve mesajlar tek ekranda.', 'arac-sat.html']].map(([t, d, h]) => `<a href="${h}"><h3>${t}</h3><p>${d}</p></a>`).join('')}</div>
       <a class="btn btn-accent btn-lg mt-lg" href="araclar.html">İlanlara göz at</a></div>
-    <div class="fan" aria-hidden="true">${['bmw', 'tesla', 'clio'].map((id, i) => { const c = T.car(id); return `<div class="fan-card f${i}"><div class="fan-ph" style="--tint:${T.tintOf(c)}">${T.img(c, 640, 'loading="lazy"')}</div><b>${esc(c.brand)} <span>${esc(c.model)}</span></b><small>${c.year} · ${num(c.km)} km</small><strong>${tl(c.price)}</strong></div>`; }).join('')}</div>
+    <div class="fan" aria-hidden="true">${['q2', 'kodiaq', 'egeahb'].map((id, i) => { const c = T.car(id); return `<div class="fan-card f${i}"><div class="fan-ph" style="--tint:${T.tintOf(c)}">${T.img(c, 640, 'loading="lazy"')}</div><b>${esc(c.brand)} <span>${esc(c.model)}</span></b><small>${c.year} · ${num(c.km)} km</small><strong>${tl(c.price)}</strong></div>`; }).join('')}</div>
   </div></section>
 
   <section class="s14 tint14"><div class="wrap">
@@ -101,8 +110,8 @@ T.pages.index = () => {
   </div></section>
 
   <section class="s14"><div class="wrap">
-    <div class="head14"><div><h2>Satılık araçlar</h2><p class="lead14">${cars.length} ilan, ${new Set(cars.map(c => c.brand)).size} marka. Hepsi gerçek fotoğraflı, Türk plakalı.</p></div><a class="btn btn-outline" href="araclar.html">Tüm ilanlar</a></div>
-    <div class="lst-chips home-chips" role="group" aria-label="İlanları süz">${[['all', 'Öne çıkanlar'], ['suv', 'SUV'], ['green', 'Elektrikli ve hibrit'], ['cheap', '1,5 milyon ₺ altı'], ['new', '2023 ve sonrası'], ['select', 'Taşıtım Select']].map(([k, t], i) => `<button type="button" data-hc="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div>
+    <div class="head14"><div><h2>Satılık araçlar</h2><p class="lead14">${cars.length} ilan, ${new Set(cars.map(c => c.brand)).size} marka. ${cars.filter(c=>c.localTR).length} Türkiye çekimi, orijinal Türk plakalı fotoğraf. Katalog ilanları örnektir.</p></div><a class="btn btn-outline" href="araclar.html">Tüm ilanlar</a></div>
+    <div class="lst-chips home-chips" role="group" aria-label="İlanları süz">${[['tr', 'Türkiye çekimi'], ['all', 'Tümü'], ['suv', 'SUV'], ['green', 'Elektrikli ve hibrit'], ['cheap', '1,5 milyon ₺ altı'], ['new', '2023 ve sonrası'], ['select', 'Taşıtım Select']].map(([k, t], i) => `<button type="button" data-hc="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div>
     <div class="rail" id="home-rail"></div>
     <div class="brandgrid">${Object.entries(cars.reduce((m, c) => (m[c.brand] = (m[c.brand] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr')).map(([b, n]) => `<a href="araclar.html?brand=${encodeURIComponent(b)}"><b>${esc(b)}</b><small>${n} ilan</small></a>`).join('')}</div>
   </div></section>
@@ -137,10 +146,10 @@ T.pages.index = () => {
   <section class="s14 final14"><div class="wrap"><div class="final-card"><h2>Hesabını saniyeler içinde aç.</h2><p class="lead14">Ücretsiz hesap aç, 250 puanla başla.</p><button class="btn btn-light btn-lg" data-register>Hesap aç</button></div></div></section>`;
 
   /* ilan şeridi: hızlı süzme */
-  const HF = { all: c => c.select || c.price > 2000000, suv: c => c.body === 'SUV', green: c => /Elektrik|Hibrit/.test(c.fuel), cheap: c => c.price < 1500000, new: c => c.year >= 2023, select: c => c.select };
-  const drawRail = k => { const l = cars.filter(HF[k]).sort((a, b) => k === 'cheap' ? a.price - b.price : k === 'all' ? b.price - a.price : b.year - a.year || b.price - a.price).slice(0, 8); $('#home-rail').innerHTML = l.map(T.carCard).join(''); $('#home-rail').scrollLeft = 0; $$('[data-hc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hc === k)); };
+  const HF = { tr: c => c.localTR, all: c => true, suv: c => c.body === 'SUV', green: c => /Elektrik|Hibrit/.test(c.fuel), cheap: c => c.price < 1500000, new: c => c.year >= 2023, select: c => c.select };
+  const drawRail = k => { const l = cars.filter(HF[k]).sort((a, b) => k === 'cheap' ? a.price - b.price : k === 'all' ? Number(!!b.localTR)-Number(!!a.localTR) || b.price-a.price : b.year - a.year || b.price - a.price).slice(0, 8); $('#home-rail').innerHTML = l.map(T.carCard).join(''); $('#home-rail').scrollLeft = 0; $$('[data-hc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hc === k)); };
   $('.home-chips').onclick = e => { const b = e.target.closest('[data-hc]'); if (b) drawRail(b.dataset.hc); };
-  drawRail('all');
+  drawRail('tr');
 
   /* plaka */
   const IL = 'Adana Adıyaman Afyonkarahisar Ağrı Amasya Ankara Antalya Artvin Aydın Balıkesir Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale Çankırı Çorum Denizli Diyarbakır Edirne Elazığ Erzincan Erzurum Eskişehir Gaziantep Giresun Gümüşhane Hakkâri Hatay Isparta Mersin İstanbul İzmir Kars Kastamonu Kayseri Kırklareli Kırşehir Kocaeli Konya Kütahya Malatya Manisa Kahramanmaraş Mardin Muğla Muş Nevşehir Niğde Ordu Rize Sakarya Samsun Siirt Sinop Sivas Tekirdağ Tokat Trabzon Tunceli Şanlıurfa Uşak Van Yozgat Zonguldak Aksaray Bayburt Karaman Kırıkkale Batman Şırnak Bartın Ardahan Iğdır Yalova Karabük Kilis Osmaniye Düzce'.split(' ');
@@ -167,7 +176,7 @@ T.pages.index = () => {
     if (r.GOLD > 0) it.push(`<span><b>Gram altın</b><i>Satış</i>₺${num(Math.round(r.GOLD))}</span>`);
     if (!it.length) throw 0;
     $('#ticker .tick-in').innerHTML = it.join('') + it.join('');
-  }).catch(() => $('#ticker').classList.add('empty'));
+  }).catch(() => { $('#ticker').classList.add('offline'); $('#ticker .tick-in').innerHTML='<span><b>Kur bilgisi geçici olarak alınamadı.</b> <a class="link" href="finansman.html">Finansman araçlarına git</a></span>'; });
 
   /* kampanya kaydırma */
   $('.arrows').onclick = e => { const b = e.target.closest('[data-cp]'); if (!b) return; const el = $('#cps'); el.scrollBy({ left: +b.dataset.cp * (el.querySelector('.cp').offsetWidth + 20), behavior: 'smooth' }); };
@@ -194,11 +203,11 @@ T.pages.araclar = () => {
   const cities = [...new Set(all.map(c => c.city))].sort((a, b) => a.localeCompare(b, 'tr'));
   const P = new URLSearchParams(location.search);
   document.title = 'Satılık araçlar | Taşıtım';
-  const chips = [['', 'Tümü'], ['body=SUV', 'SUV'], ['body=Sedan', 'Sedan'], ['body=Hatchback', 'Hatchback'], ['fuel=Elektrik', 'Elektrikli'], ['fuel=Hibrit', 'Hibrit'], ['select=1', 'Taşıtım Select'], ['clean=1', 'Hasar kaydı yok']];
+  const chips = [['', 'Tümü'], ['trphoto=1', 'Türk plakalı fotoğraf'], ['body=SUV', 'SUV'], ['body=Sedan', 'Sedan'], ['body=Hatchback', 'Hatchback'], ['fuel=Elektrik', 'Elektrikli'], ['fuel=Hibrit', 'Hibrit'], ['select=1', 'Taşıtım Select'], ['clean=1', 'Hasar kaydı yok']];
   $('#app').innerHTML = `
   <section class="lst-head"><div class="wrap">
     <nav class="crumbs" aria-label="Konum"><a href="index.html">Ana sayfa</a><span>/</span><span aria-current="page">Satılık araçlar</span></nav>
-    <div class="lst-title"><h1>Satılık araçlar</h1><p id="count" class="muted" aria-live="polite"></p></div>
+    <div class="lst-title"><h1>Satılık araçlar</h1><p id="count" class="muted" aria-live="polite"></p></div><p class="v25-list-note">Katalogdaki fiyat ve araç özellikleri örnek verilerdir. Türkiye çekimi etiketli fotoğraflar, özgün Türk plakalı gerçek karelerdir.</p>
     <div class="lst-chips" role="group" aria-label="Hızlı filtreler">${chips.map(([q, t]) => `<button type="button" data-chip="${q}">${t}</button>`).join('')}</div>
   </div></section>
   <div class="wrap lst">
@@ -212,8 +221,9 @@ T.pages.araclar = () => {
         ${T.field('maxKm', 'Kilometre', { opts: [['', 'Tümü'], ['20000', '20.000 km’ye kadar'], ['50000', '50.000 km’ye kadar'], ['100000', '100.000 km’ye kadar'], ['150000', '150.000 km’ye kadar']], val: P.get('maxKm') || '', req: false })}
         ${T.field('fuel', 'Yakıt', { opts: ['Tümü', 'Benzin', 'Dizel', 'Hibrit', 'Elektrik', 'LPG & Benzin'], val: P.get('fuel') || 'Tümü', req: false })}
         ${T.field('gear', 'Vites', { opts: ['Tümü', 'Otomatik', 'Manuel'], val: P.get('gear') || 'Tümü', req: false })}
-        ${T.field('body', 'Kasa', { opts: ['Tümü', 'Sedan', 'SUV', 'Hatchback', 'Station Wagon', 'Coupe'], val: P.get('body') || 'Tümü', req: false })}
+        ${T.field('body', 'Kasa', { opts: ['Tümü', 'Sedan', 'SUV', 'Hatchback', 'Station Wagon', 'Coupe','Pickup','MPV'], val: P.get('body') || 'Tümü', req: false })}
         ${T.field('city', 'Şehir', { opts: ['Tümü', ...cities], val: P.get('city') || 'Tümü', req: false })}
+        <label class="check"><input type="checkbox" name="trphoto" value="1" ${P.get('trphoto') ? 'checked' : ''}> Orijinal Türk plakalı fotoğraf</label>
         <label class="check"><input type="checkbox" name="select" value="1" ${P.get('select') ? 'checked' : ''}> Yalnız Taşıtım Select</label>
         <label class="check"><input type="checkbox" name="clean" value="1" ${P.get('clean') ? 'checked' : ''}> Hasar kaydı olmayanlar</label>
       </form>
@@ -221,11 +231,11 @@ T.pages.araclar = () => {
     </aside>
     <div class="lst-main">
       <div class="lst-bar"><button type="button" class="btn btn-outline lst-open" aria-controls="flt">${ic('filter')} Filtreler</button><div class="lst-sort"><label for="sort">Sırala</label><select id="sort" name="sort" class="input">${[['', 'Önerilen'], ['pa', 'Fiyat: artan'], ['pd', 'Fiyat: azalan'], ['y', 'En yeni model'], ['k', 'En düşük km'], ['n', 'En yeni ilan']].map(([v, t]) => `<option value="${v}" ${P.get('sort') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
-      <div class="cars lst-grid" id="list"></div>
+      <div class="active-filters" id="active-filters" aria-label="Aktif filtreler"></div><div class="cars lst-grid" id="list"></div>
     </div>
   </div>`;
-  const chipSync = () => { const v = formData($('#flt')); $$('[data-chip]').forEach(b => { const q = b.dataset.chip; const on = !q ? !['body', 'fuel', 'select', 'clean'].some(k => v[k] && v[k] !== 'Tümü') : q.split('=').reduce((k, x) => v[k] === x); b.setAttribute('aria-pressed', on); }); };
-  $('.lst-chips').onclick = e => { const b = e.target.closest('[data-chip]'); if (!b) return; const fm = $('#flt'); ['body', 'fuel'].forEach(k => fm[k].value = 'Tümü'); fm.select.checked = false; fm.clean.checked = false; const q = b.dataset.chip; if (q) { const [k, x] = q.split('='); if (fm[k].type === 'checkbox') fm[k].checked = true; else fm[k].value = x; } fm.dispatchEvent(new Event('change')); };
+  const chipSync = () => { const v = formData($('#flt')); $$('[data-chip]').forEach(b => { const q = b.dataset.chip; const on = !q ? !['body', 'fuel', 'select', 'clean', 'trphoto'].some(k => v[k] && v[k] !== 'Tümü') : q.split('=').reduce((k, x) => v[k] === x); b.setAttribute('aria-pressed', on); }); };
+  $('.lst-chips').onclick = e => { const b = e.target.closest('[data-chip]'); if (!b) return; const fm = $('#flt'); ['body', 'fuel'].forEach(k => fm[k].value = 'Tümü'); fm.select.checked = false; fm.clean.checked = false; fm.trphoto.checked = false; const q = b.dataset.chip; if (q) { const [k, x] = q.split('='); if (fm[k].type === 'checkbox') fm[k].checked = true; else fm[k].value = x; } fm.dispatchEvent(new Event('change')); };
   $('.lst-open').onclick = () => document.body.classList.toggle('lst-filters-open');
   const f = $('#flt');
   const norm = s => String(s).toLocaleLowerCase('tr');
@@ -236,18 +246,22 @@ T.pages.araclar = () => {
       return (!q || q.split(/\s+/).every(w => norm(`${c.brand} ${c.model} ${c.trim} ${c.city} ${c.fuel} ${c.color} ${c.body}`).includes(w)))
         && (v.brand === 'Tümü' || c.brand === v.brand) && (v.city === 'Tümü' || c.city === v.city) && (v.fuel === 'Tümü' || c.fuel === v.fuel)
         && (v.gear === 'Tümü' || c.gear === v.gear) && (v.body === 'Tümü' || c.body === v.body)
-        && (!v.minP || c.price >= +v.minP) && (!v.maxP || c.price <= +v.maxP) && (!v.minY || c.year >= +v.minY) && (!v.maxKm || c.km <= +v.maxKm)
-        && (!v.select || c.select) && (!v.clean || !c.tramer);
+        && (!v.minP || c.price >= +v.minP) && (!v.trphoto || c.localTR) && (!v.maxP || c.price <= +v.maxP) && (!v.minY || c.year >= +v.minY) && (!v.maxKm || c.km <= +v.maxKm)
+        && (!v.select || c.select) && (!v.clean || c.tramer === 0) && (!v.trphoto || c.localTR);
     });
     const s = { pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price, y: (a, b) => b.year - a.year, k: (a, b) => a.km - b.km, n: (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) }[v.sort];
-    if (s) list = list.sort(s);
+    if (s) list = list.sort(s); else list.sort((a,b)=>Number(!!b.user)-Number(!!a.user)||Number(!!b.localTR)-Number(!!a.localTR));
     $('#count').textContent = `${list.length} ilan`; chipSync();
+    const active = Object.entries(v).filter(([k,x])=>k!=='sort' && x && x!=='Tümü');
+    $('.lst-open').innerHTML = `${ic('filter')} Filtreler${active.length?' ('+active.length+')':''}`;
+    $('#active-filters').innerHTML = active.map(([k,x])=>`<button type="button" data-clear-filter="${esc(k)}">${esc(({trphoto:'Türk plakalı fotoğraf',select:'Select',clean:'Hasar kaydı yok',minP:'Min. '+tl(x),maxP:'Maks. '+tl(x),minY:x+' ve sonrası',maxKm:'≤ '+num(x)+' km'})[k]||x)} ${ic('x')}</button>`).join('');
     T._lst = list; T._lstN = 12;
     $('#list').innerHTML = list.length ? list.slice(0, T._lstN).map(T.carCard).join('') : T.empty('search', 'Bu kriterlere uygun ilan yok', 'Filtreleri gevşetmeyi veya aramayı kaydedip yeni ilanlardan haberdar olmayı dene.');
     T.lstMore();
     const p = new URLSearchParams(Object.entries(v).filter(([, x]) => x && x !== 'Tümü')); history.replaceState(null, '', p.toString() ? '?' + p : location.pathname);
     return v;
   };
+  $('#active-filters').onclick = e => { const b=e.target.closest('[data-clear-filter]'); if(!b)return; const field=f.elements.namedItem(b.dataset.clearFilter); if (!field)return; if(field.type==='checkbox')field.checked=false;else if(field.tagName==='SELECT')field.selectedIndex=0;else field.value='';run(); };
   f.addEventListener('input', debounce(run, 200)); f.addEventListener('change', run); $('[name=sort]').onchange = run;
   f.onsubmit = e => { e.preventDefault(); run(); };
   $('#reset').onclick = () => { f.reset(); $$('select', f).forEach(s => s.selectedIndex = 0); $$('input', f).forEach(i => i.type === 'checkbox' ? i.checked = false : i.value = ''); run(); };
@@ -266,7 +280,7 @@ T.lstMore = () => {
 };
 
 /* Kayıtlı arama eşleşmesi */
-T.matchSearch = (c, v) => (!v.brand || v.brand === 'Tümü' || c.brand === v.brand) && (!v.fuel || v.fuel === 'Tümü' || c.fuel === v.fuel) && (!v.city || v.city === 'Tümü' || c.city === v.city) && (!v.maxP || c.price <= +v.maxP) && (!v.minY || c.year >= +v.minY) && (!v.q || `${c.brand} ${c.model} ${c.trim}`.toLocaleLowerCase('tr').includes(String(v.q).toLocaleLowerCase('tr')));
+T.matchSearch = (c, v) => (!v.brand || v.brand === 'Tümü' || c.brand === v.brand) && (!v.fuel || v.fuel === 'Tümü' || c.fuel === v.fuel) && (!v.city || v.city === 'Tümü' || c.city === v.city) && (!v.trphoto || c.localTR) && (!v.maxP || c.price <= +v.maxP) && (!v.minY || c.year >= +v.minY) && (!v.q || `${c.brand} ${c.model} ${c.trim}`.toLocaleLowerCase('tr').includes(String(v.q).toLocaleLowerCase('tr')));
 
 /* ===================== ARAÇ DETAY ===================== */
 T.pages.arac = () => {
@@ -280,26 +294,29 @@ T.pages.arac = () => {
     <nav class="crumbs" style="color:var(--muted);margin-bottom:18px"><a href="index.html">Ana sayfa</a><span>/</span><a href="araclar.html">Araçlar</a><span>/</span><a href="araclar.html?brand=${encodeURIComponent(c.brand)}">${esc(c.brand)}</a><span>/</span><span>${esc(c.model)}</span></nav>
     <div class="detail">
       <div class="stack">
-        <div class="gallery">${T.img(c, 1920, 'id="main-img"')}<span class="credit" id="credit" hidden></span><div class="car-badges">${c.select ? `<span class="badge dark">${ic('shield')} Taşıtım Select</span>` : ''}${c.tramer === 0 ? '<span class="badge dark">Hasar kaydı yok</span>' : ''}</div></div>
+        <div class="gallery v25-gallery">${T.img(c, 1920, 'id="main-img"')}<div class="car-badges">${c.localTR ? '<span class="badge tr-source"><span class="tr-dot">TR</span> Orijinal Türk plakası</span>' : c.catalogDemo ? '<span class="badge dark">Temsili fotoğraf</span>' : ''}</div><button type="button" id="photo-zoom" class="photo-zoom" aria-label="Fotoğrafı büyüt">${ic('eye')} Fotoğrafı büyüt</button></div>
+        <div class="v25-credit" id="credit" hidden></div>
+        <div class="v25-mobile-summary"><div><small>${c.catalogDemo?'Örnek ilan':esc(c.city)}</small><b>${esc(T.carName(c))}</b><strong>${tl(c.price)}</strong></div><a class="btn btn-outline btn-sm" href="#listing-actions">İlan bilgileri ${ic('right')}</a></div>
         <div class="thumbs" id="thumbs"></div>
         <div class="keyfacts">${[['calendar', 'Model yılı', c.year], ['route', 'Kilometre', num(c.km) + ' km'], ['fuel', 'Yakıt', c.fuel], ['gear', 'Vites', c.gear], ['bolt', 'Güç', c.hp ? c.hp + ' hp' : '—']].map(([i, k, v]) => `<div>${ic(i)}<span><small>${k}</small><b>${esc(v)}</b></span></div>`).join('')}</div>
         <div class="card"><div class="card-head"><h3>Özellikler</h3><span class="tiny">İlan no: ${esc(String(c.id).toUpperCase())}</span></div>
           <div class="specs">${[['Marka', c.brand], ['Model', c.model], ['Donanım', c.trim || '—'], ['Model yılı', c.year], ['Kilometre', num(c.km) + ' km'], ['Yakıt', c.fuel], ['Vites', c.gear], ['Kasa', c.body || '—'], ['Renk', c.color || '—'], ['Motor', c.engine || '—'], ['Güç', c.hp ? c.hp + ' hp' : '—'], ['Şehir', c.city]].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div></div>
         ${c.features?.length ? `<div class="card"><h3>Donanım</h3><div class="features mt">${c.features.map(x => `<span class="badge">${ic('check')} ${esc(x)}</span>`).join('')}</div></div>` : ''}
-        <div class="card"><div class="card-head"><h3>Boya, değişen ve hasar</h3><span class="badge ${c.tramer ? 'amber' : 'green'}">${c.tramer ? 'Hasar kaydı: ' + tl(c.tramer) : 'Hasar kaydı yok'}</span></div>
-          <div class="bodymap">${['Kaput', 'Tavan', 'Bagaj', 'Ön tampon', 'Arka tampon', 'Sol ön çamurluk', 'Sağ ön çamurluk', 'Sol ön kapı', 'Sağ ön kapı', 'Sol arka kapı', 'Sağ arka kapı', 'Sol arka çamurluk'].map(p => { const ch = (c.changed || []).includes(p), pa = (c.painted || []).includes(p); return `<div style="${ch ? 'background:#ffeceb;color:#c22d32' : pa ? 'background:#fff6e0;color:#a16207' : ''}"><span>${p}</span><b>${ch ? 'Değişen' : pa ? 'Boyalı' : 'Orijinal'}</b></div>`; }).join('')}</div>
-          <p class="tiny mt">Beyan satıcıya aittir. Satın almadan önce bağımsız ekspertiz yaptırmanı öneririz.</p></div>
+        <div class="card"><div class="card-head"><h3>Boya, değişen ve hasar</h3><span class="badge ${c.tramer ? 'amber' : 'green'}">${c.tramer == null ? 'Bilgi yok' : c.tramer ? 'Hasar kaydı: ' + tl(c.tramer) : 'Hasar kaydı yok'}</span></div>
+          <div class="bodymap">${['Kaput', 'Tavan', 'Bagaj', 'Ön tampon', 'Arka tampon', 'Sol ön çamurluk', 'Sağ ön çamurluk', 'Sol ön kapı', 'Sağ ön kapı', 'Sol arka kapı', 'Sağ arka kapı', 'Sol arka çamurluk'].map(p => { const ch = (c.changed || []).includes(p), pa = (c.painted || []).includes(p); return `<div style="${ch ? 'background:#ffeceb;color:#c22d32' : pa ? 'background:#fff6e0;color:#a16207' : ''}"><span>${p}</span><b>${c.tramer==null ? 'Bilinmiyor' : ch ? 'Değişen' : pa ? 'Boyalı' : 'Orijinal'}</b></div>`; }).join('')}</div>
+          <p class="tiny mt">${c.catalogDemo?'Örnek veriler doğrulanmış hasar kaydı değildir.':'Beyan satıcıya aittir. Satın almadan önce bağımsız ekspertiz yaptırmanı öneririz.'}</p></div>
         ${c.desc ? `<div class="card"><h3>Açıklama</h3><p class="mt" style="white-space:pre-line">${esc(c.desc)}</p></div>` : ''}
         <div class="card" id="safety"><div class="card-head"><h3>Güvenlik ve geri çağırma</h3><span class="tiny">Kaynak: NHTSA</span></div><p class="small muted">Yükleniyor…</p></div>
       </div>
-      <aside class="sticky stack">
+      <aside class="sticky stack" id="listing-actions">
         <div class="card pad-lg">
-          <p class="small">${esc(c.city)} · ${esc(c.seller || 'Bireysel')} ${c.user ? '· ' + ago(c.createdAt) : ''}</p>
+          <p class="small">${c.catalogDemo ? "Örnek ilan" : esc(c.city)+" · "+esc(c.seller || "Bireysel")} ${c.user ? '· ' + ago(c.createdAt) : ''}</p>
           <h1 style="font-size:30px;margin:8px 0 4px">${esc(T.carName(c))}</h1><p>${esc(c.trim || '')}</p>
-          <div class="price" style="font-size:36px;margin:16px 0 2px">${tl(c.price)}</div><p class="small" id="fxline">&nbsp;</p>
+          <div class="price" style="font-size:36px;margin:16px 0 2px">${tl(c.price)}</div>
+          ${c.catalogDemo ? '<div class="v25-demo-note">'+ic('info')+'<span>Bu bir örnek ilandır. Fiyat, km ve donanım temsili; fotoğraftaki araç satışa sunulmuş değildir. İşlemler demo olarak kaydedilir.</span></div>' : ''}<p class="small" id="fxline">&nbsp;</p>
           <div class="note mt">${ic('coins')}<span>%40 peşinat, 24 ay vade ile aylık yaklaşık <b>${tl(Math.round(monthly))}</b> · <a class="link" href="finansman.html?price=${c.price}&down=${Math.round(c.price * .4)}&term=24">Kredini hesapla</a></span></div>
           <div class="stack mt">
-            ${mine ? `<a class="btn btn-primary btn-lg btn-block" href="hesap.html#ilanlar">${ic('edit')} İlanımı yönet</a>` : `<button class="btn btn-accent btn-lg btn-block" data-act="msg">${ic('msg')} Satıcıya mesaj gönder</button>
+            ${mine ? `<a class="btn btn-primary btn-lg btn-block" href="hesap.html#ilanlar">${ic('edit')} İlanımı yönet</a>` : `<button class="btn btn-accent btn-lg btn-block" data-act="msg">${ic('msg')} ${c.catalogDemo?'Demo mesaj oluştur':'Satıcıya mesaj gönder'}</button>
             <div class="duo"><button class="btn btn-outline" data-act="offer">${ic('tag')} Teklif ver</button><button class="btn btn-outline" data-act="test">${ic('calendar')} Test sürüşü</button></div>`}
             <div class="more-acts"><a href="ekspertiz.html?arac=${encodeURIComponent(c.id)}">${ic('shield')}<span><b>Ekspertiz randevusu</b><small>EKSPERTIZ10 ile %10 indirim</small></span>${ic('right')}</a><a href="sigorta.html?arac=${encodeURIComponent(c.id)}">${ic('umbrella')}<span><b>Kasko teklifi al</b><small>Üç teminat seviyesi</small></span>${ic('right')}</a><a href="arac-gecmisi.html">${ic('doc')}<span><b>Araç geçmişini sorgula</b><small>Şasi numarasıyla</small></span>${ic('right')}</a></div>
           </div>
@@ -313,7 +330,9 @@ T.pages.arac = () => {
   </div>`;
   // galeri: Wikipedia görseli + Commons araması
   const main = $('#main-img');
-  const setCredit = p => { if (!p || p.own) return; const cr = $('#credit'); cr.innerHTML = `Fotoğraf: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.author)}</a> · ${esc(p.license)}`; cr.hidden = false; };
+  const setCredit = p => { if (!p || p.own) return; const cr = $('#credit'); cr.innerHTML = `<span>${p.city ? ic('pin')+' '+esc(p.city)+' · ' : ''}Fotoğraf: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.author)}</a> · <a href="${esc(p.licenseUrl||p.page)}" target="_blank" rel="noopener">${esc(p.license)}</a></span><a href="photo-credits.html">Kaynaklar</a>`; cr.hidden=false; };
+  setCredit(c.imageCredit);
+  $('#photo-zoom').onclick=()=>{const src=main.currentSrc||main.src;if(!src||src.startsWith('data:image/gif')){T.toast('Fotoğraf henüz yüklenemedi.',{err:true});return;} T.modal(esc(T.carName(c)),`<img class="full-car-photo" src="${esc(src)}" alt="${esc(T.carName(c))} tam fotoğraf">${c.imageCredit?`<p class="tiny mt">Fotoğraf: <a class="link" href="${esc(c.imageCredit.page)}" target="_blank" rel="noopener">${esc(c.imageCredit.author)}</a> · ${esc(c.imageCredit.license)}</p>`:''}`,{wide:true,cls:'photo-dialog'});};
   main.addEventListener('photo', e => setCredit(e.detail));
   if (c.photos?.length > 1) {
     $('#thumbs').innerHTML = c.photos.map((p, i) => `<button aria-pressed="${i === 0}" data-i="${i}"><img src="${esc(p)}" alt=""></button>`).join('');
@@ -338,13 +357,14 @@ T.pages.arac = () => {
       const d = T.modal(a === 'msg' ? 'Satıcıya mesaj' : 'Fiyat teklifi', `<form class="stack">${a === 'offer' ? T.field('amount', 'Teklifin (₺)', { type: 'number', val: Math.round(c.price * .95 / 1000) * 1000, attrs: `min="${Math.round(c.price * .5)}" max="${c.price}" step="1000"`, hint: 'İlan fiyatı: ' + tl(c.price) }) : ''}${T.field('text', 'Mesajın', { type: 'textarea', val: a === 'msg' ? `Merhaba, ${T.carName(c)} ilanınızla ilgileniyorum. Araç hâlâ satışta mı?` : 'Merhaba, aracınız için teklifimi iletiyorum.', attrs: 'maxlength="800"' })}<button class="btn btn-primary btn-lg">Gönder</button></form>`);
       d.querySelector('form').onsubmit = async ev => { ev.preventDefault(); if (!T.validate(ev.target)) return; const v = formData(ev.target);
         await T.API.create('messages', { carId: c.id, car: T.carName(c), to: c.sellerName, text: v.text, amount: v.amount ? +v.amount : null, kind: a });
+        if(c.catalogDemo){d.close();T.toast('Demo işlem cihazına kaydedildi.',{href:'hesap.html#mesajlar',action:'Mesajlar'});return;}
         T.notify(a === 'offer' ? 'Teklifin iletildi' : 'Mesajın iletildi', `${T.carName(c)} · ${c.sellerName}`, 'hesap.html#mesajlar'); d.close(); T.toast(a === 'offer' ? 'Teklifin satıcıya iletildi' : 'Mesajın gönderildi', { href: 'hesap.html#mesajlar', action: 'Mesajlar' }); };
     }
     if (a === 'test') {
       const d = T.modal('Test sürüşü randevusu', `<form class="stack">${T.field('date', 'Tarih', { type: 'date', val: todayISO(1), attrs: `min="${todayISO(1)}" max="${todayISO(30)}"` })}<div class="field"><span>Saat</span><div data-slots></div></div>${T.field('note', 'Not', { type: 'textarea', req: false, attrs: 'placeholder="Ehliyet sınıfı, ek talepler…"' })}<button class="btn btn-primary btn-lg">Randevuyu onayla</button></form>`);
       const f = d.querySelector('form'); const slots = () => f.querySelector('[data-slots]').innerHTML = T.slots('time', T.takenSlots('test', f.date.value));
       slots(); f.date.onchange = slots;
-      f.onsubmit = async ev => { ev.preventDefault(); if (!T.validate(f)) return; const v = formData(f); await T.book('test', 'Test sürüşü', `${T.carName(c)} · ${c.city}`, { date: v.date, time: v.time, carId: c.id }); d.close(); T.toast('Test sürüşü randevun oluşturuldu', { href: 'hesap.html#islemler' }); };
+      f.onsubmit = async ev => { ev.preventDefault(); if (!T.validate(f)) return; const v = formData(f); await T.book('test', 'Test sürüşü', `${T.carName(c)} · ${c.city}`, { date: v.date, time: v.time, carId: c.id }); d.close(); T.toast(c.catalogDemo?'Demo randevu cihazına kaydedildi.':'Test sürüşü randevun oluşturuldu', { href: 'hesap.html#islemler' }); };
     }
   });
 };
@@ -488,10 +508,10 @@ T.pages.credits = () => {
     ['Open-Meteo', 'Hava durumu ve 7 günlük tahmin', 'https://open-meteo.com'],
     ['OSRM', 'Şehirler arası sürüş mesafesi ve süresi', 'https://project-osrm.org']
   ].map(([a, b, c]) => `<tr><td><b>${a}</b></td><td style="white-space:normal">${b}</td><td><a class="link" href="${c}" target="_blank" rel="noopener">${c.replace('https://', '')}</a></td></tr>`).join('')}</tbody></table></div>
-  <h2 class="mb mt-lg">Fotoğraflar</h2><p class="mb">Araç fotoğrafları Wikipedia sayfa görsellerinden ve Wikimedia Commons’tan, her birinin kendi özgür lisansıyla canlı olarak yüklenir.</p><div class="list" id="ph"><div class="item"><span class="spin" style="border-color:#0002;border-top-color:var(--ink)"></span> Yükleniyor…</div></div>
+  <h2 class="mb mt-lg">Fotoğraflar</h2><p class="mb">Fotoğraflar Wikimedia Commons kaynaklarından, özgün lisansları korunarak yerel web dosyaları olarak sunulur. Türkiye çekimi olarak işaretlenen Türk plakaları orijinal fotoğrafa aittir. Web için boyutlandırma/WebP dönüşümü yapılmıştır; plakalar değiştirilmemiştir. Fotoğraflar temsili model görselleridir, satış yetkisini göstermez.</p><div class="list" id="ph"><div class="item"><span class="spin" style="border-color:#0002;border-top-color:var(--ink)"></span> Yükleniyor…</div></div>
   <p class="tiny mt">Uygulama ikonu ve logotipi Taşıtım’a aittir.</p>`, 'egea');
   Promise.all(T.CARS.map(c => T.resolvePhoto(c, 640).then(p => [c, p]).catch(() => [c, null]))).then(r => {
-    $('#ph').innerHTML = r.map(([c, p]) => `<div class="item">${p ? `<img class="thumb" src="${esc(p.src)}" alt="">` : `<span class="thumb ph"></span>`}<div class="grow"><b>${esc(T.carName(c))}</b><small>${p ? `${esc(p.author)} · ${p.licenseUrl ? `<a class="link" href="${esc(p.licenseUrl)}" target="_blank" rel="noopener">${esc(p.license)}</a>` : esc(p.license)} · <a class="link" href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.file || 'Kaynak')}</a>` : 'Fotoğraf yüklenemedi (bağlantıyı kontrol et)'}</small></div></div>`).join('');
+    $('#ph').innerHTML = r.map(([c, p]) => `<div class="item">${p ? `<img class="thumb" src="${esc(p.src)}" alt="">` : `<span class="thumb ph"></span>`}<div class="grow"><b>${esc(T.carName(c))}</b><small>${p ? `${p.city?esc(p.city)+' · ':''}${p.trPlate?'Orijinal Türk plakası · ':''}${esc(p.author)} · ${p.licenseUrl ? `<a class="link" href="${esc(p.licenseUrl)}" target="_blank" rel="noopener">${esc(p.license)}</a>` : esc(p.license)} · <a class="link" href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.file || 'Kaynak')}</a>` : 'Fotoğraf yüklenemedi (bağlantıyı kontrol et)'}</small></div></div>`).join('');
   });
 };
 T.pages['404'] = () => simple('Sayfa bulunamadı', 'Aradığın sayfa taşınmış veya hiç var olmamış olabilir.', T.empty('route', 'Yolunu kaybettin gibi görünüyor', 'Ana sayfadan devam edebilir veya aramayı kullanabilirsin.', '<a class="btn btn-primary" href="index.html">Ana sayfa</a> <button class="btn btn-outline" data-palette>Ara</button>'));

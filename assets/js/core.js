@@ -22,9 +22,9 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
 /* Gerçek fotoğraflar: <img data-photo="ilanId"> veya <img data-pq="Marka Model"> — Wikipedia/Commons'tan çözümlenir */
 T.titlesFor = c => c.wiki || [`${c.brand} ${c.model}`, `${c.brand} ${String(c.model).split(' ')[0]}`];
 T.cropStyle = c => c.crop ? `style="object-position:${c.crop};transform:scale(${c.zoom || 1});transform-origin:${c.crop}"` : '';
-T.img = (c, w = 960, attrs = '') => c.photo ? `<img src="${esc(c.photo)}" alt="${esc(T.carName(c))}" ${attrs}>` : `<img src="${BLANK}" data-photo="${esc(c.id)}" data-w="${w}" alt="${esc(T.carName(c))}" ${/style=/.test(attrs) ? '' : T.cropStyle(c)} ${attrs}>`;
+T.img = (c, w = 960, attrs = '') => c.photo ? `<img src="${esc(c.photo)}" alt="${esc(T.carName(c))}" ${attrs}>` : `<img src="${esc(c.imageCredit?.src || BLANK)}" data-photo="${esc(c.id)}" data-w="${w}" alt="${esc(T.carName(c))}" ${/style=/.test(attrs) ? '' : T.cropStyle(c)} ${attrs}>`;
 T.imgQ = (q, w = 960, attrs = '') => `<img src="${BLANK}" data-pq="${esc(q)}" data-w="${w}" alt="${esc(q)}" ${attrs}>`;
-T.resolvePhoto = (c, w = 1920) => c.photo ? Promise.resolve({ src: c.photo, own: true }) : c.file ? T.ext.commonsInfo([c.file], w).then(r => r[0] || null) : T.ext.photo(c.wiki ? c.id : 'm:' + (c.brand + ' ' + c.model).toLocaleLowerCase('tr'), T.titlesFor(c), w);
+T.resolvePhoto = (c, w = 1920) => c.imageCredit ? Promise.resolve(c.imageCredit) : c.photo ? Promise.resolve({ src: c.photo, own: true }) : c.file ? T.ext.commonsInfo([c.file], w).then(r => r[0] || null) : T.ext.photo(c.wiki ? c.id : 'm:' + (c.brand + ' ' + c.model).toLocaleLowerCase('tr'), T.titlesFor(c), w);
 T.cutSVG = (c, src, title = '') => {
   const k = T.CUT[c.id]; const [x0, y0, x1, y1] = k.box; const w = x1 - x0, h = y1 - y0;
   const px = w * .05, pt = h * .12, pb = h * .1; const u = 'c' + Math.random().toString(36).slice(2, 8);
@@ -84,8 +84,11 @@ T.hydratePhotos = () => {
         el.replaceWith(s); return;
       }
       else {
-        if (c.plate && el.tagName === 'IMG') { el.dataset.plateSrc = p.src; el.addEventListener('load', () => T.placePlate(el, c)); T._plateRO?.observe(el); }
-        el.onload = () => el.classList.add('ok'); el.src = p.src; if (p.author) el.title = `Fotoğraf: ${p.author} · ${p.license} (Wikimedia Commons)`;
+        if (c.plate && !c.catalogDemo && el.tagName === 'IMG') { el.dataset.plateSrc = p.src; el.addEventListener('load', () => T.placePlate(el, c)); T._plateRO?.observe(el); }
+        el.onload = () => { el.classList.add('ok'); el.closest('.car-media,.gallery')?.classList.remove('no-photo'); };
+        el.onerror = () => { if (el.dataset.failed) return; el.dataset.failed = '1'; el.closest('.car-media,.gallery')?.classList.add('no-photo'); el.src = BLANK; };
+        if (el.getAttribute('src') !== p.src) el.src = p.src;
+        if (el.complete && el.naturalWidth > 1) el.classList.add('ok'); if (p.author) el.title = `Fotoğraf: ${p.author} · ${p.license} (Wikimedia Commons)`;
       }
       el.dispatchEvent(new CustomEvent('photo', { detail: p }));
     } catch { el.closest('.car-media,.gallery')?.classList.add('no-photo'); }
@@ -174,13 +177,13 @@ T.toggleCmp = id => { let c = T.cmp(); if (c.includes(id)) c = c.filter(x => x !
 
 T.tintOf = c => { const P = ['#DCE3FF', '#FFE2D6', '#D6F2E4', '#FFEFC2', '#E8DEFF', '#D4ECFF', '#FFDDE6']; let h = 0; for (const ch of String(c.id || c.model || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return P[h % P.length]; };
 T.carCard = c => `<article class="car">
-  <div class="car-media" style="--tint:${T.tintOf(c)}">${T.img(c, 960, 'loading="lazy"')}<span class="loc">${ic('pin')}${esc(c.city)}</span>
-    <div class="car-badges">${c.select ? `<span class="badge dark">${ic('shield')} Select</span>` : ''}${c.user ? '<span class="badge dark">Yeni ilan</span>' : ''}${c.tramer === 0 ? '<span class="badge dark">Hasarsız</span>' : ''}</div>
+  <div class="car-media v25-media" style="--tint:${T.tintOf(c)}"><a class="car-photo-link" href="${T.carHref(c)}" aria-label="${esc(T.carName(c))} detaylarını incele">${T.img(c, 960, 'loading="lazy" decoding="async"')}</a><span class="loc">${ic('pin')}${esc(c.imageCredit?.city || c.city)}</span>
+    <div class="car-badges">${c.localTR ? '<span class="badge tr-source"><span class="tr-dot">TR</span> Türkiye çekimi</span>' : c.catalogDemo ? '<span class="badge dark">Temsili fotoğraf</span>' : '<span class="badge dark">Yeni ilan</span>'}</div>
   </div>
   <button class="fav-btn" data-fav="${esc(c.id)}" aria-pressed="${T.favs().includes(c.id)}" aria-label="${esc(T.carName(c))} favorilere ekle">${ic('heart')}</button>
   <div class="car-body">
     <h3><a href="${T.carHref(c)}">${esc(c.brand)} <span class="lt">${esc(c.model)}</span></a></h3>
-    <p class="small">${esc(c.trim || '')}</p>
+    <p class="small car-trim">${esc(c.trim || '')}${c.catalogDemo ? ' · Örnek ilan' : ''}</p>
     <div class="car-meta"><span>${c.year}</span><span>${num(c.km)} km</span><span>${esc(c.fuel)}</span></div>
     <div class="car-foot"><span><span class="price">${tl(c.price)}</span><small class="tiny" style="display:block" title="%40 peşinat, 24 ay, aylık %3,49">Aylık ${tl(Math.round(c.price * .6 * .0349 / (1 - 1.0349 ** -24) / 100) * 100)}’den</small></span><label class="cmp"><input type="checkbox" data-cmp="${esc(c.id)}" ${T.cmp().includes(c.id) ? 'checked' : ''}> Karşılaştır</label></div>
   </div></article>`;
