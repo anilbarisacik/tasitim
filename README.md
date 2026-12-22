@@ -2,6 +2,12 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V24: daha kolay gezinme
+
+- Ana sayfadaki ilan şeridinde hızlı süzgeçler: öne çıkanlar, SUV, elektrikli ve hibrit, 1,5 milyon ₺ altı, 2023 ve sonrası, Select.
+- Markaya göre gezinme: 23 marka, ilan sayılarıyla.
+- İlan listesi 12’şer ilan gösterir, “Daha fazla göster” ile devam eder.
+
 ## V23: 36 araç
 
 - 27 yeni model eklendi (toplam 36): Megane, i20, C-HR, Duster, 2008, 3008, Corsa, Astra ST, Golf GTI, Polo GTI, T-Roc, Octavia Combi, Superb Combi, Civic, Tucson, Sportage, Qashqai, Focus ST, Kuga, C4, A3 Sedan, 320d, C 180, XC60, Tiggo 7 Pro Max, Seal U DM-i, Model 3.

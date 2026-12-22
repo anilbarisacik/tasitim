@@ -101,8 +101,10 @@ T.pages.index = () => {
   </div></section>
 
   <section class="s14"><div class="wrap">
-    <div class="head14"><div><h2>Satılık araçlar</h2><p class="lead14">Seçili ilanlar. Tamamı için listeyi aç.</p></div><a class="btn btn-outline" href="araclar.html">Tüm ilanlar (${cars.length})</a></div>
-    <div class="rail">${cars.slice(0, 8).map(T.carCard).join('')}</div>
+    <div class="head14"><div><h2>Satılık araçlar</h2><p class="lead14">${cars.length} ilan, ${new Set(cars.map(c => c.brand)).size} marka. Hepsi gerçek fotoğraflı, Türk plakalı.</p></div><a class="btn btn-outline" href="araclar.html">Tüm ilanlar</a></div>
+    <div class="lst-chips home-chips" role="group" aria-label="İlanları süz">${[['all', 'Öne çıkanlar'], ['suv', 'SUV'], ['green', 'Elektrikli ve hibrit'], ['cheap', '1,5 milyon ₺ altı'], ['new', '2023 ve sonrası'], ['select', 'Taşıtım Select']].map(([k, t], i) => `<button type="button" data-hc="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div>
+    <div class="rail" id="home-rail"></div>
+    <div class="brandgrid">${Object.entries(cars.reduce((m, c) => (m[c.brand] = (m[c.brand] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr')).map(([b, n]) => `<a href="araclar.html?brand=${encodeURIComponent(b)}"><b>${esc(b)}</b><small>${n} ilan</small></a>`).join('')}</div>
   </div></section>
 
   <section class="s14 story"><div class="wrap story-grid">
@@ -133,6 +135,12 @@ T.pages.index = () => {
   </div></section>
 
   <section class="s14 final14"><div class="wrap"><div class="final-card"><h2>Hesabını saniyeler içinde aç.</h2><p class="lead14">Ücretsiz hesap aç, 250 puanla başla.</p><button class="btn btn-light btn-lg" data-register>Hesap aç</button></div></div></section>`;
+
+  /* ilan şeridi: hızlı süzme */
+  const HF = { all: c => c.select || c.price > 2000000, suv: c => c.body === 'SUV', green: c => /Elektrik|Hibrit/.test(c.fuel), cheap: c => c.price < 1500000, new: c => c.year >= 2023, select: c => c.select };
+  const drawRail = k => { const l = cars.filter(HF[k]).sort((a, b) => k === 'cheap' ? a.price - b.price : k === 'all' ? b.price - a.price : b.year - a.year || b.price - a.price).slice(0, 8); $('#home-rail').innerHTML = l.map(T.carCard).join(''); $('#home-rail').scrollLeft = 0; $$('[data-hc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hc === k)); };
+  $('.home-chips').onclick = e => { const b = e.target.closest('[data-hc]'); if (b) drawRail(b.dataset.hc); };
+  drawRail('all');
 
   /* plaka */
   const IL = 'Adana Adıyaman Afyonkarahisar Ağrı Amasya Ankara Antalya Artvin Aydın Balıkesir Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale Çankırı Çorum Denizli Diyarbakır Edirne Elazığ Erzincan Erzurum Eskişehir Gaziantep Giresun Gümüşhane Hakkâri Hatay Isparta Mersin İstanbul İzmir Kars Kastamonu Kayseri Kırklareli Kırşehir Kocaeli Konya Kütahya Malatya Manisa Kahramanmaraş Mardin Muğla Muş Nevşehir Niğde Ordu Rize Sakarya Samsun Siirt Sinop Sivas Tekirdağ Tokat Trabzon Tunceli Şanlıurfa Uşak Van Yozgat Zonguldak Aksaray Bayburt Karaman Kırıkkale Batman Şırnak Bartın Ardahan Iğdır Yalova Karabük Kilis Osmaniye Düzce'.split(' ');
@@ -234,7 +242,9 @@ T.pages.araclar = () => {
     const s = { pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price, y: (a, b) => b.year - a.year, k: (a, b) => a.km - b.km, n: (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) }[v.sort];
     if (s) list = list.sort(s);
     $('#count').textContent = `${list.length} ilan`; chipSync();
-    $('#list').innerHTML = list.length ? list.map(T.carCard).join('') : T.empty('search', 'Bu kriterlere uygun ilan yok', 'Filtreleri gevşetmeyi veya aramayı kaydedip yeni ilanlardan haberdar olmayı dene.');
+    T._lst = list; T._lstN = 12;
+    $('#list').innerHTML = list.length ? list.slice(0, T._lstN).map(T.carCard).join('') : T.empty('search', 'Bu kriterlere uygun ilan yok', 'Filtreleri gevşetmeyi veya aramayı kaydedip yeni ilanlardan haberdar olmayı dene.');
+    T.lstMore();
     const p = new URLSearchParams(Object.entries(v).filter(([, x]) => x && x !== 'Tümü')); history.replaceState(null, '', p.toString() ? '?' + p : location.pathname);
     return v;
   };
@@ -247,6 +257,12 @@ T.pages.araclar = () => {
     await T.API.create('searches', { label, params: v }); T.toast('Arama kaydedildi. Uygun yeni ilan eklendiğinde bildirim alacaksın.', { href: 'hesap.html#aramalar', action: 'Aramalarım' });
   };
   run();
+};
+
+T.lstMore = () => {
+  let m = $('#lst-more'); if (!m) { $('#list').insertAdjacentHTML('afterend', '<div class="lst-more" id="lst-more"><p class="muted" aria-live="polite"></p><button type="button" class="btn btn-outline btn-lg">Daha fazla göster</button></div>'); m = $('#lst-more'); m.querySelector('button').onclick = () => { const from = T._lstN; T._lstN += 12; $('#list').insertAdjacentHTML('beforeend', T._lst.slice(from, T._lstN).map(T.carCard).join('')); T.lstMore(); }; }
+  const n = T._lst.length, shown = Math.min(T._lstN, n);
+  m.hidden = !n; m.querySelector('p').textContent = `${n} ilandan ${shown} tanesi gösteriliyor`; m.querySelector('button').hidden = shown >= n;
 };
 
 /* Kayıtlı arama eşleşmesi */
