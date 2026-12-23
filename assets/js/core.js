@@ -88,7 +88,7 @@ T.hydratePhotos = () => {
         el.onload = () => { el.classList.add('ok'); el.closest('.car-media,.gallery')?.classList.remove('no-photo'); };
         el.onerror = () => { if (el.dataset.failed) return; el.dataset.failed = '1'; el.closest('.car-media,.gallery')?.classList.add('no-photo'); el.src = BLANK; };
         if (el.getAttribute('src') !== p.src) el.src = p.src;
-        if (el.complete && el.naturalWidth > 1) el.classList.add('ok'); if (p.author) el.title = `Fotoğraf: ${p.author} · ${p.license} (Wikimedia Commons)`;
+        if (el.complete && el.naturalWidth > 1) el.classList.add('ok');
       }
       el.dispatchEvent(new CustomEvent('photo', { detail: p }));
     } catch { el.closest('.car-media,.gallery')?.classList.add('no-photo'); }
@@ -418,7 +418,7 @@ T.renderFooter = () => {
       ${col('Kurumsal', [['filo.html', 'Filo yönetimi'], ['pro.html', 'Galeriler için Pro'], ['hakkimizda.html', 'Hakkımızda'], ['haberler.html', 'Rehberler']])}
       ${col('Destek', [['sss.html', 'Sıkça sorulanlar'], ['iletisim.html', 'İletişim'], ['cuzdan.html', 'Kampanyalar'], ['photo-credits.html', 'Veri kaynakları']])}
     </div>
-    <p class="foot-legal">Taşıtım bir araç hizmetleri platformudur; banka, sigorta şirketi veya galeri değildir. Kredi ve sigorta hesaplamaları bilgi amaçlıdır, nihai teklif ilgili kurum tarafından verilir. Katalogdaki örnek ilanların fotoğrafları modeli temsil eder ve Wikimedia Commons lisanslarıyla kullanılır.</p>
+    <p class="foot-legal">Taşıtım bir araç hizmetleri platformudur; banka, sigorta şirketi veya galeri değildir. Kredi ve sigorta hesaplamaları bilgi amaçlıdır, nihai teklif ilgili kurum tarafından verilir. Katalog ilanları tanıtım amaçlıdır.</p>
     <div class="foot-bottom"><nav><a href="yasal.html#kosullar">Kullanım koşulları</a><a href="yasal.html#gizlilik">Gizlilik ve KVKK</a><button data-cookie-prefs>Çerez tercihleri</button><a href="yasal.html#cerez">Çerez politikası</a></nav>
       <div class="socials"><a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram">${ic('ig')}</a><a href="https://www.youtube.com/" target="_blank" rel="noopener" aria-label="YouTube">${ic('yt')}</a><a href="https://www.linkedin.com/" target="_blank" rel="noopener" aria-label="LinkedIn">${ic('li')}</a><span>© ${new Date().getFullYear()} Taşıtım</span></div></div></div>`;
   document.body.append(f);

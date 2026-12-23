@@ -240,3 +240,7 @@ manifest.webmanifest, sw.js                PWA ve çevrimdışı önbellek
 - İlan sayfasında fiyat analizi: aynı model, ±1 yıl hasarsız ilanların ortancası, aralık çubuğu ve benzer ilan bağlantısı.
 - Ortancanın %8+ altındaki ilanlara "İyi fiyat" etiketi.
 - Önerilen sıralamada aynı fotoğraf 20 ilan içinde tekrar etmez.
+
+## V26.7.1
+- Fotoğrafların altındaki yazar/lisans satırı, fare üstü ipucu ve ana sayfadaki kaynak notu kaldırıldı; lisanslar Veri kaynakları sayfasında.
+- Alt bilgi ve SSS: "Katalog ilanları tanıtım amaçlıdır."

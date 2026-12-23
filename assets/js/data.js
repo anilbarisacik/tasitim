@@ -218,7 +218,7 @@ T.PARTS = [
 ];
 
 T.FAQ = [
-  ['Taşıtım’daki ilanlar gerçek mi?','Bu sürümdeki katalog ilanları örnektir ve fotoğraflar modeli temsil eder. Hızlı Satış sihirbazıyla oluşturduğun ilanlar ise katalogda anında yayınlanır ve bu tarayıcıda saklanır.'],
+  ['Taşıtım’daki ilanlar gerçek mi?','Katalogdaki ilanlar tanıtım amaçlıdır; satın alma ya da ödeme yapılamaz. Hızlı Satış sihirbazıyla oluşturduğun ilanlar ise katalogda anında yayınlanır ve bu tarayıcıda saklanır.'],
   ['Harita ve istasyon verileri nereden geliyor?','Haritalar OpenStreetMap ile çizilir. Şarj istasyonu, otopark, servis, yıkama ve akaryakıt noktaları Overpass API üzerinden canlı olarak OpenStreetMap veritabanından çekilir.'],
   ['Şasi sorgusu nasıl çalışıyor?','17 haneli şasi numarası (VIN) önce yerel olarak doğrulanır, ardından ABD Ulusal Karayolu Trafik Güvenliği İdaresi’nin (NHTSA) açık vPIC servisiyle çözümlenir. Hasar ve kilometre kayıtları bu servise dahil değildir.'],
   ['Döviz kurları güncel mi?','Finansman sayfasındaki kurlar Avrupa Merkez Bankası referans kurlarını yayınlayan Frankfurter API’den çekilir ve iş günlerinde güncellenir.'],

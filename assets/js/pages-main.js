@@ -87,7 +87,6 @@ T.pages.index = () => {
   <section class="s14 mosaic14"><div class="wrap">
     <div class="head14"><div><h2>Haftanın öne çıkanları</h2><p class="lead14">Bu hafta en çok incelenen ilanlardan bir seçki.</p></div><a class="btn btn-outline" href="araclar.html">Tümünü keşfet ${ic('right')}</a></div>
     <div class="mosaic v25-mosaic">${['egea','kodiaq','jaecoo','ranger'].map((id,i)=>{const c=T.car(id);return `<a class="m-tile ${i?'':'big'}" href="${T.carHref(c)}"><span class="m-ph">${T.img(c,i?960:1600,'loading="lazy" style="object-position:50% 50%"')}</span><span class="m-cap"><span class="m-tags"><i>${esc(c.city)}</i></span><b>${esc(c.brand)} ${esc(c.model)}</b><small>${c.year} · ${num(c.km)} km</small><strong>${tl(c.price)}</strong>${i?'':'<em class="m-go">Aracı incele</em>'}</span></a>`;}).join('')}</div>
-    <p class="v25-source-note"><a href="photo-credits.html">Fotoğraf kaynakları ve lisanslar</a> · Plakalar sonradan eklenmemiştir.</p>
   </div></section>
 
   <section class="s14 buy14"><div class="wrap two14">
@@ -124,7 +123,7 @@ T.pages.index = () => {
   <section class="s14 trust"><div class="wrap">
     <h2>Bilgin senin elinde.</h2>
     <p class="lead14">Garaj kayıtların, ilanların ve randevuların bu sürümde yalnızca senin cihazında saklanır; istediğin an dışa aktarır ya da silersin. Teknik bilgiler resmî açık kaynaklardan gelir: harita OpenStreetMap’ten, şasi ve geri çağırma kayıtları NHTSA’dan, kurlar Truncgil Finans’tan.</p>
-    <div class="srcs">${[['OpenStreetMap', '#22C55E'], ['NHTSA', '#2B3CFF'], ['EPA', '#0EA5E9'], ['Truncgil Finans', '#F59E0B'], ['Open-Meteo', '#7C4DFF'], ['Wikimedia Commons', '#E5408A']].map(([n, c]) => `<span style="--c:${c}"><i></i>${n}</span>`).join('')}</div>
+    <div class="srcs">${[['OpenStreetMap', '#22C55E'], ['NHTSA', '#2B3CFF'], ['EPA', '#0EA5E9'], ['Truncgil Finans', '#F59E0B'], ['Open-Meteo', '#7C4DFF']].map(([n, c]) => `<span style="--c:${c}"><i></i>${n}</span>`).join('')}</div>
     <a class="link" href="photo-credits.html">Tüm veri kaynakları ve lisanslar</a>
   </div></section>
 
@@ -330,7 +329,7 @@ T.pages.arac = () => {
   </div>`;
   // galeri: Wikipedia görseli + Commons araması
   const main = $('#main-img');
-  const setCredit = p => { if (!p || p.own) return; const cr = $('#credit'); cr.innerHTML = `<span>Fotoğraf: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.author)}</a> · <a href="${esc(p.licenseUrl||p.page)}" target="_blank" rel="noopener">${esc(p.license)}</a></span><a href="photo-credits.html">Kaynaklar</a>`; cr.hidden=false; };
+  const setCredit = p => { return; const cr = $('#credit'); cr.innerHTML = `<span>Fotoğraf: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.author)}</a> · <a href="${esc(p.licenseUrl||p.page)}" target="_blank" rel="noopener">${esc(p.license)}</a></span><a href="photo-credits.html">Kaynaklar</a>`; cr.hidden=false; };
   setCredit(c.imageCredit);
   $('#photo-zoom').onclick=()=>{const src=main.currentSrc||main.src;if(!src||src.startsWith('data:image/gif')){T.toast('Fotoğraf henüz yüklenemedi.',{err:true});return;} T.modal(esc(T.carName(c)),`<img class="full-car-photo" src="${esc(src)}" alt="${esc(T.carName(c))} tam fotoğraf">${c.imageCredit?`<p class="tiny mt">Fotoğraf: <a class="link" href="${esc(c.imageCredit.page)}" target="_blank" rel="noopener">${esc(c.imageCredit.author)}</a> · ${esc(c.imageCredit.license)}</p>`:''}`,{wide:true,cls:'photo-dialog'});};
   main.addEventListener('photo', e => setCredit(e.detail));
