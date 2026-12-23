@@ -1684,3 +1684,5 @@ img.ok~.trp-ov{opacity:1}
 .izp-load{display:flex;gap:10px;align-items:center;padding:18px 0;color:var(--muted)}
 .izp-load .spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:#2B3CFF;border-radius:50%;animation:izspin .8s linear infinite}@keyframes izspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.izp-load .spin{animation:none}}
+/* V25.4: kiralama özeti ekrana sığar */
+@media (min-width:981px){.rent-sum{max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain}.rent-sum #rq-book>.btn-accent{position:sticky;bottom:0;box-shadow:0 -10px 16px 6px var(--card,#fff)}}
