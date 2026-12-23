@@ -1739,3 +1739,16 @@ img.ok~.trp-ov{opacity:1}
 @media print{.no-print,header,footer,.help-dock,.side-nav,aside,.page-hero .crumbs{display:none!important}.pp-cta{display:none}}
 .gx-acts .btn{min-width:0;white-space:normal;line-height:1.25;text-align:left;height:auto;min-height:40px;padding-top:8px;padding-bottom:8px}
 .ob{margin-bottom:16px}
+/* V26.4: sıfır araç fiyatları */
+.nc-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.nc-sum div{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff)}.nc-sum small{display:block;color:var(--muted);font-size:13px}.nc-sum b{font-size:17px}
+.nc-f{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:12px;padding:14px;align-items:end}.nc-f .field{margin:0}
+.nc-chips{display:flex;flex-direction:column;gap:8px;margin:14px 0 6px}.nc-chips .lst-chips{margin:0}
+.nc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:8px}
+.nc-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card,#fff);display:flex;flex-direction:column;gap:4px}
+.nc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.nc-brand{font-size:13px;font-weight:700;color:var(--muted)}
+.nc-card h3{margin:2px 0 0;font-size:18px}
+.nc-price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:10px 0 8px}.nc-price b{font-size:22px}.nc-price b small{font-size:14px;font-weight:600;margin-left:1px}.nc-price s{font-size:13.5px;margin-left:auto}
+.nc-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:auto}.nc-acts .link{margin-left:auto}
+.nc-ref{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--surface-2,#F4F5F8);margin-top:8px}.nc-ref svg{width:18px;height:18px;flex:none;margin-top:2px}
+@media (max-width:900px){.nc-sum{grid-template-columns:1fr 1fr}.nc-f{grid-template-columns:1fr 1fr}.nc-f .field:first-child{grid-column:1/-1}}
+@media (max-width:480px){.nc-f{grid-template-columns:1fr}}

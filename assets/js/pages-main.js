@@ -312,7 +312,7 @@ T.pages.arac = () => {
           <p class="small">${esc(c.city)} · ${esc(c.seller || "Bireysel")}${c.listedAt ? ' · ' + ago(new Date(c.listedAt).toISOString()) : ''} ${c.user ? '· ' + ago(c.createdAt) : ''}</p>
           <h1 style="font-size:30px;margin:8px 0 4px">${esc(T.carName(c))}</h1><p>${esc(c.trim || '')}</p>
           <div class="price" style="font-size:36px;margin:16px 0 2px">${tl(c.price)}</div>
-          <p class="small" id="fxline">&nbsp;</p>
+          <p class="small" id="fxline">&nbsp;</p>${(() => { const n = T.newPriceFor && T.newPriceFor(c.brand, c.model); return n ? `<p class="small nc-ref">${ic('tag')} <span>Bu modelin sıfırı <b>${tl(n.price)}</b>’den başlıyor${n.camp ? ' (kampanyalı)' : ''}. <a class="link" href="sifir.html?brand=${encodeURIComponent(Object.keys(T.NEWCARS_SRC).find(k => k === c.brand || k.includes(c.brand)) || '')}&q=${encodeURIComponent(n.model)}">Sıfır fiyatları</a></span></p>` : ''; })()}
           <div class="note mt">${ic('coins')}<span>%40 peşinat, 24 ay vade ile aylık yaklaşık <b>${tl(Math.round(monthly))}</b> · <a class="link" href="finansman.html?price=${c.price}&down=${Math.round(c.price * .4)}&term=24">Kredini hesapla</a></span></div>
           <div class="stack mt">
             ${mine ? `<a class="btn btn-primary btn-lg btn-block" href="hesap.html#ilanlar">${ic('edit')} İlanımı yönet</a>` : `<button class="btn btn-accent btn-lg btn-block" data-act="msg">${ic('msg')} Satıcıya mesaj gönder</button>
@@ -513,4 +513,57 @@ T.pages.credits = () => {
   });
 };
 T.pages['404'] = () => simple('Sayfa bulunamadı', 'Aradığın sayfa taşınmış veya hiç var olmamış olabilir.', T.empty('route', 'Yolunu kaybettin gibi görünüyor', 'Ana sayfadan devam edebilir veya aramayı kullanabilirsin.', '<a class="btn btn-primary" href="index.html">Ana sayfa</a> <button class="btn btn-outline" data-palette>Ara</button>'));
+})();
+
+/* =================== SIFIR ARAÇ FİYATLARI =================== */
+(() => {
+  const { $, $$, esc, ic, tl, num, qs, debounce } = T;
+  const norm = s => String(s || '').toLocaleLowerCase('tr').replace(/^yeni\s+/, '').replace(/[^a-z0-9çğıöşü]+/g, ' ').trim();
+  const BRANDMAP = { 'Jaecoo': 'Omoda & Jaecoo', 'Omoda': 'Omoda & Jaecoo', 'Seat': 'SEAT', 'Citroen': 'Citroën' };
+  T.newPriceFor = (brand, model) => {
+    if (!T.NEWCARS) return null;
+    const list = T.NEWCARS[BRANDMAP[brand] || brand]; if (!list) return null;
+    const m = norm(model).split(' ')[0]; if (!m) return null;
+    const hits = list.filter(r => norm(r[0]).split(' ')[0] === m || (/^\d+$/.test(m) && norm(r[0]).split(' ').includes(m)) || norm(r[0]).replace(/\s/g, '') === norm(model).replace(/\s/g, ''));
+    if (!hits.length) return null;
+    const VAR = ['hatchback', 'sedan', 'cross', 'station', 'wagon', 'coupe', 'coupé', 'cabrio', 'elektrik', 'hybrid', 'hibrit'];
+    const extra = norm(model).split(' ').slice(1).filter(w => VAR.includes(w));
+    if (extra.length) { const ok = hits.filter(r => extra.every(w => norm(r[0]).includes(w))); if (!ok.length) return null; hits.splice(0, hits.length, ...ok); }
+    const best = hits.sort((a, b) => (a[2] || a[1]) - (b[2] || b[1]))[0];
+    return { model: best[0], list: best[1], camp: best[2], price: best[2] || best[1], src: T.NEWCARS_SRC[BRANDMAP[brand] || brand] };
+  };
+  T.pages.sifir = () => {
+    const all = T.newCars();
+    const brands = [...new Set(all.map(c => c.brand))].sort((a, b) => a.localeCompare(b, 'tr'));
+    const bodies = [...new Set(all.map(c => c.body))];
+    const month = new Date(T.NEWCARS_AT + '-01').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+    const cheapest = all.slice().sort((a, b) => a.price - b.price)[0];
+    T.shell('sifir', `<div class="nc-sum">${[['Marka', brands.length], ['Model', all.length], ['En uygun', `${esc(cheapest.brand)} ${esc(cheapest.model)} · ${tl(cheapest.price)}`], ['Fiyat dönemi', month]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+      <form class="card nc-f" id="ncf" role="search"><div class="field"><label for="nc-q">Ara</label><input class="input" id="nc-q" name="q" type="search" placeholder="Örn. Clio, SUV, elektrik" value="${esc(qs('q') || '')}"></div>
+        <div class="field"><label for="nc-b">Marka</label><select id="nc-b" name="brand"><option value="">Tüm markalar</option>${brands.map(b => `<option ${qs('brand') === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>
+        <div class="field"><label for="nc-max">En fazla</label><select id="nc-max" name="max"><option value="">Fiyat sınırı yok</option>${[1500000, 2000000, 2500000, 3000000, 4000000, 6000000, 10000000].map(x => `<option value="${x}">${tl(x)}</option>`).join('')}</select></div>
+        <div class="field"><label for="nc-s">Sırala</label><select id="nc-s" name="sort"><option value="asc">Fiyat: artan</option><option value="desc">Fiyat: azalan</option><option value="brand">Markaya göre</option><option value="deal">En büyük kampanya</option></select></div></form>
+      <div class="nc-chips"><div class="lst-chips" role="group" aria-label="Kasa tipi">${[['', 'Tümü'], ...bodies.map(b => [b, b])].map(([k, n]) => `<button type="button" class="chip" data-nb="${esc(k)}" aria-pressed="${!k}">${esc(n)}</button>`).join('')}</div>
+        <div class="lst-chips" role="group" aria-label="Yakıt">${[['', 'Tüm yakıtlar'], ['Elektrik', 'Elektrikli'], ['Hibrit', 'Hibrit'], ['Benzin', 'Benzin'], ['Dizel', 'Dizel']].map(([k, n]) => `<button type="button" class="chip" data-nf="${k}" aria-pressed="${!k}">${n}</button>`).join('')}</div></div>
+      <p class="muted small" id="nc-count" aria-live="polite"></p><div class="nc-grid" id="nc-list"></div><div class="lst-more" id="nc-more"></div>
+      <p class="tiny muted mt">Fiyatlar markaların ${month} tavsiye edilen anahtar teslim fiyat listelerinden alınan model başlangıç fiyatlarıdır; kampanyalı fiyat nakit alım içindir. Kasa ve yakıt bilgisi model ailesine göre gösterilir, en ucuz versiyon farklı olabilir. Kesin fiyat ve stok için bayiye danış.</p>`, { sub: `${month} itibarıyla ${brands.length} markanın ${all.length} modeli için başlangıç fiyatları.` });
+    let body = '', fuel = '', shown = 24;
+    const f = $('#ncf');
+    const draw = () => {
+      const v = Object.fromEntries(new FormData(f)); const q = norm(v.q);
+      let l = all.filter(c => (!v.brand || c.brand === v.brand) && (!body || c.body === body) && (!fuel || c.fuel === fuel) && (!v.max || c.price <= +v.max) && (!q || norm(`${c.brand} ${c.model} ${c.body} ${c.fuel} ${c.fuel === 'Elektrik' ? 'elektrikli' : ''}`).includes(q)));
+      l.sort(v.sort === 'desc' ? (a, b) => b.price - a.price : v.sort === 'brand' ? (a, b) => a.brand.localeCompare(b.brand, 'tr') || a.price - b.price : v.sort === 'deal' ? (a, b) => (b.camp ? b.list - b.camp : -1) - (a.camp ? a.list - a.camp : -1) : (a, b) => a.price - b.price);
+      $('#nc-count').textContent = `${l.length} model${l.filter(c => c.camp).length ? ` · ${l.filter(c => c.camp).length} modelde kampanya` : ''}`;
+      $('#nc-list').innerHTML = l.slice(0, shown).map(c => `<article class="nc-card"><div class="nc-top"><span class="nc-brand">${esc(c.brand)}</span>${c.camp ? `<span class="badge green">−${tl(c.list - c.camp)}</span>` : ''}</div>
+        <h3>${esc(c.model)}</h3><small class="muted">${esc(c.body)} · ${esc(c.fuel)}</small>
+        <div class="nc-price"><b>${tl(c.price)}<small class="muted">’den</small></b>${c.camp ? `<s class="muted">${tl(c.list)}</s>` : ''}</div>
+        <div class="nc-acts"><a class="btn btn-sm btn-outline" href="finansman.html?price=${c.price}&down=${Math.round(c.price * 0.5 / 1000) * 1000}">${ic('coins')} Kredi hesapla</a><a class="btn btn-sm btn-ghost" href="araclar.html?brand=${encodeURIComponent(c.brand.split(' ')[0])}">İkinci el</a><a class="link small" href="${esc(c.src)}" target="_blank" rel="noopener">Kaynak</a></div></article>`).join('') || T.empty('search', 'Bu süzgece uyan model yok', 'Fiyat sınırını yükselt ya da süzgeçleri temizle.');
+      $('#nc-more').innerHTML = l.length > shown ? `<p>${num(l.length)} modelden ${num(Math.min(shown, l.length))} tanesi gösteriliyor</p><button type="button" class="btn btn-outline" id="nc-mb">Daha fazla göster</button>` : '';
+      $('#nc-mb') && ($('#nc-mb').onclick = () => { shown += 24; draw(); });
+    };
+    f.addEventListener('input', debounce(() => { shown = 24; draw(); }, 120)); f.addEventListener('change', () => { shown = 24; draw(); }); f.onsubmit = e => e.preventDefault();
+    $$('[data-nb]').forEach(b => b.onclick = () => { body = b.dataset.nb; shown = 24; $$('[data-nb]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+    $$('[data-nf]').forEach(b => b.onclick = () => { fuel = b.dataset.nf; shown = 24; $$('[data-nf]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+    draw();
+  };
 })();

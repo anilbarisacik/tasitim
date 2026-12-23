@@ -207,7 +207,7 @@ T.renderCmpBar = () => {
 /* ---------- başlık ---------- */
 const NAV = [['araclar.html', 'Araç Al'], ['arac-sat.html', 'Araç Sat'], ['servis.html', 'Servis'], ['cuzdan.html', 'Kampanyalar'], ['garaj.html', 'Garajım']];
 const NAV2 = [
-  ['Araç al', [['araclar', 'Satılık araçlar'], ['select', 'Taşıtım Select'], ['acik-artirma', 'Açık artırma'], ['akilli-oneriler', 'Sana uygun araçlar'], ['karsilastir', 'Karşılaştır', 'scale']]],
+  ['Araç al', [['araclar', 'Satılık araçlar'], ['sifir', 'Sıfır araç fiyatları'], ['select', 'Taşıtım Select'], ['acik-artirma', 'Açık artırma'], ['akilli-oneriler', 'Sana uygun araçlar'], ['karsilastir', 'Karşılaştır', 'scale']]],
   ['Araç sat', [['arac-sat', 'İlan ver'], ['degerleme', 'Değerleme'], ['arac-gecmisi', 'Araç geçmişi'], ['ekspertiz', 'Ekspertiz']]],
   ['Garajım', [['garaj', 'Dijital Garaj'], ['cuzdan', 'Cüzdan ve kuponlar'], ['yakit', 'Yakıt ve rota'], ['yikama', 'Yıkama']]],
   ['Finans', [['finansman', 'Taşıt kredisi'], ['sigorta', 'Sigorta ve kasko'], ['abonelik', 'Araç aboneliği']]],

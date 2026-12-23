@@ -2,6 +2,12 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V26.4: sıfır araç fiyatları
+
+- `sifir.html`: 28 markanın 197 modeli için Aralık 2026 tavsiye edilen anahtar teslim başlangıç fiyatları ve nakit kampanyalı fiyatlar. Arama, marka, kasa, yakıt, fiyat sınırı, sıralama (en büyük kampanya dahil), kredi hesabı ve her marka için kaynak bağlantısı.
+- Veri `assets/js/newcars.js` içinde; her ay yeni listelerle güncellenmeli (`T.NEWCARS_AT`, `T.NEWCARS`, `T.NEWCARS_SRC`).
+- İkinci el ilan sayfalarında, model eşleşirse "Bu modelin sıfırı ₺X’den başlıyor" bilgisi.
+
 ## V26.3: araç pasaportu, başlangıç rehberi, bildirimler
 
 - `pasaport.html`: araç günlüğünden tek bağlantılık geçmiş. Veri bağlantının içinde sıkıştırılmış taşınır (sunucu gerekmez). Plaka ve tutarları gösterme seçimi sahibinde. Açan kişi giriş yapmadan görür; sayfada "kendi aracını ekle" çağrısı var. WhatsApp, paylaş, kopyala, PDF.
