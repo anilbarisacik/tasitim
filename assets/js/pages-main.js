@@ -250,7 +250,7 @@ T.pages.araclar = () => {
         && (!v.select || c.select) && (!v.clean || (c.tramer === 0 && !c.damage)) && (!v.trphoto || c.localTR) && (!v.dmg || v.dmg === 'Tümü' || (v.dmg === 'yok' ? !c.damage : v.dmg === 'var' ? !!c.damage : c.damage?.type === v.dmg));
     });
     const s = { pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price, y: (a, b) => b.year - a.year, k: (a, b) => a.km - b.km, n: (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) }[v.sort];
-    if (s) list = list.sort(s); else list.sort((a,b)=>Number(!!b.user)-Number(!!a.user)||(b.listedAt||0)-(a.listedAt||0));
+    if (s) list = list.sort(s); else { list.sort((a,b)=>Number(!!b.user)-Number(!!a.user)||(b.listedAt||0)-(a.listedAt||0)); if (T.diversify) list = T.diversify(list); }
     $('#count').textContent = `${num(list.length)} ilan`; chipSync();
     const active = Object.entries(v).filter(([k,x])=>k!=='sort' && x && x!=='Tümü');
     $('.lst-open').innerHTML = `${ic('filter')} Filtreler${active.length?' ('+active.length+')':''}`;
@@ -695,5 +695,56 @@ T.pages['404'] = () => simple('Sayfa bulunamadı', 'Aradığın sayfa taşınmı
     $('.dmg-chips').onclick = e => { const b = e.target.closest('[data-dt]'); if (b) { type = b.dataset.dt; run(); } };
     $('#h-more').onclick = () => { n += 24; draw(); };
     run();
+  };
+})();
+
+/* V26.7 · Fiyat analizi (katalogdaki benzer ilanlardan) ve çeşitli liste sırası */
+(() => {
+  let idx = null;
+  const key = c => c.base || c.id;
+  const build = () => { idx = new Map(); T.CARS.forEach(c => { if (c.damage) return; const k = key(c); (idx.get(k) || idx.set(k, []).get(k)).push(c); }); };
+  const memo = new Map();
+  T.priceStats = c => {
+    if (!c || c.damage || c.user) return null;
+    if (memo.has(c.id)) return memo.get(c.id);
+    if (!idx) build();
+    const comps = (idx.get(key(c)) || []).filter(x => Math.abs(x.year - c.year) <= 1).map(x => x.price).sort((a, b) => a - b);
+    let r = null;
+    if (comps.length >= 8) {
+      const q = p => comps[Math.min(comps.length - 1, Math.max(0, Math.round(p * (comps.length - 1))))];
+      const med = q(0.5);
+      r = { n: comps.length, med, lo: q(0.1), hi: q(0.9), min: comps[0], max: comps.at(-1), ratio: c.price / med - 1 };
+    }
+    memo.set(c.id, r); return r;
+  };
+  T.diversify = (list, win = 20) => {
+    const head = list.slice(0, 600), rest = list.slice(600), out = [], recent = [];
+    while (head.length) {
+      let i = head.findIndex(c => !recent.includes(key(c)));
+      if (i < 0) i = 0;
+      const [c] = head.splice(i, 1); out.push(c); recent.push(key(c)); if (recent.length > win) recent.shift();
+    }
+    return out.concat(rest);
+  };
+  const lbl = r => r.ratio <= -0.08 ? ['İyi fiyat', 'good'] : r.ratio >= 0.08 ? ['Piyasanın üstünde', 'high'] : ['Piyasa fiyatında', 'fair'];
+  const arac = T.pages.arac;
+  T.pages.arac = () => {
+    arac();
+    const c = T.car(document.body.dataset.id || qs('id')); const r = T.priceStats(c); if (!r) return;
+    const [t, k] = lbl(r);
+    const span = Math.max(1, r.max - r.min), pos = v => Math.min(100, Math.max(0, (v - r.min) / span * 100));
+    const pctTxt = Math.abs(Math.round(r.ratio * 100));
+    const html = `<div class="card pa-card"><div class="card-head"><h3>Fiyat analizi</h3><span class="badge pa-${k}">${t}</span></div>
+      <p class="mt">${pctTxt < 2 ? 'Bu ilan, benzer ilanların ortanca fiyatıyla neredeyse aynı.' : `Bu ilan, benzer ilanların ortanca fiyatından <b>%${pctTxt} ${r.ratio < 0 ? 'daha ucuz' : 'daha pahalı'}</b>.`}</p>
+      <div class="pa-bar" role="img" aria-label="Fiyat aralığı ${tl(r.min)} ile ${tl(r.max)} arası, bu ilan ${tl(c.price)}">
+        <span class="pa-band" style="left:${pos(r.lo)}%;width:${pos(r.hi) - pos(r.lo)}%"></span>
+        <span class="pa-med" style="left:${pos(r.med)}%"></span>
+        <span class="pa-me" style="left:${pos(c.price)}%"></span>
+      </div>
+      <div class="pa-scale"><span>${tl(r.min)}</span><span>Ortanca ${tl(r.med)}</span><span>${tl(r.max)}</span></div>
+      <p class="tiny muted mt">Taşıtım’daki ${num(r.n)} hasarsız ${esc(T.carName(c))} ilanından (${c.year - 1}–${c.year + 1} model) hesaplandı. Kilometre, donanım ve boya-değişen farkları fiyatı etkiler.</p>
+      <a class="btn btn-outline btn-sm mt" href="araclar.html?q=${encodeURIComponent(c.brand + ' ' + c.model)}&minY=${c.year - 1}&dmg=yok&sort=pa">${ic('search')} Benzer ilanları fiyata göre gör</a></div>`;
+    const h = [...document.querySelectorAll('.card h3')].find(x => x.textContent.trim() === 'Özellikler');
+    h?.closest('.card').insertAdjacentHTML('beforebegin', html);
   };
 })();

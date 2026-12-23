@@ -1795,3 +1795,12 @@ img.ok~.trp-ov{opacity:1}
 @media (max-width:480px){.dmg-f{grid-template-columns:1fr}.dmg-sum{grid-template-columns:1fr 1fr}}
 .dmg-f{grid-template-columns:repeat(4,1fr)}.dmg-f .field:first-child{grid-column:1/-1}@media (max-width:1260px){.dmg-f{grid-template-columns:1fr 1fr}}@media (max-width:480px){.dmg-f{grid-template-columns:1fr}}
 .dmg-help .checks li{color:var(--ink)}
+/* V26.7 fiyat analizi */
+.badge.deal-badge{background:#D9F7E6;color:#05603A;font-weight:700}
+.badge.pa-good{background:#D9F7E6;color:#05603A}.badge.pa-fair{background:var(--surface);color:var(--ink)}.badge.pa-high{background:#FFF1D6;color:#93370D}
+.pa-bar{position:relative;height:12px;border-radius:99px;background:var(--surface-2,#ECEEF2);margin:22px 0 8px}
+.pa-band{position:absolute;top:0;bottom:0;border-radius:99px;background:#C9D3FF}
+.pa-med{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);transform:translateX(-1px)}
+.pa-me{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:#2B3CFF;border:3px solid #fff;box-shadow:0 1px 4px #0b153340;transform:translate(-50%,-50%)}
+.pa-scale{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+.pa-scale span:nth-child(2){font-weight:700;color:var(--ink)}

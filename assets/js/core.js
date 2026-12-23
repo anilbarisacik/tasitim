@@ -179,7 +179,7 @@ T.toggleCmp = id => { let c = T.cmp(); if (c.includes(id)) c = c.filter(x => x !
 T.tintOf = c => { const P = ['#DCE3FF', '#FFE2D6', '#D6F2E4', '#FFEFC2', '#E8DEFF', '#D4ECFF', '#FFDDE6']; let h = 0; for (const ch of String(c.id || c.model || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return P[h % P.length]; };
 T.carCard = c => `<article class="car">
   <div class="car-media v25-media" style="--tint:${T.tintOf(c)}"><a class="car-photo-link" href="${T.carHref(c)}" aria-label="${esc(T.carName(c))} detaylarını incele">${T.img(c, 960, 'loading="lazy" decoding="async"')}</a><span class="loc">${ic('pin')}${esc(c.imageCredit?.city || c.city)}</span>
-    <div class="car-badges">${c.damage ? `<span class="badge dmg-badge">${esc(c.damage.label)}</span>` : c.user ? '<span class="badge dark">Yeni ilan</span>' : c.select ? '<span class="badge dark">Taşıtım Select</span>' : ''}</div>
+    <div class="car-badges">${c.damage ? `<span class="badge dmg-badge">${esc(c.damage.label)}</span>` : T.priceStats && (T.priceStats(c) || {}).ratio <= -0.08 ? '<span class="badge deal-badge">İyi fiyat</span>' : c.user ? '<span class="badge dark">Yeni ilan</span>' : c.select ? '<span class="badge dark">Taşıtım Select</span>' : ''}</div>
   </div>
   <button class="fav-btn" data-fav="${esc(c.id)}" aria-pressed="${T.favs().includes(c.id)}" aria-label="${esc(T.carName(c))} favorilere ekle">${ic('heart')}</button>
   <div class="car-body">

@@ -235,3 +235,8 @@ manifest.webmanifest, sw.js                PWA ve çevrimdışı önbellek
 - İlan kataloğu 10.253 ilana çıktı (sabit tohumlu üretim).
 - Hasarlı araçlar: 943 ilan, 6 hasar türü (hasarlı, ağır hasar kayıtlı, dolu, motor/mekanik, sel, yanık), yürür durumu, hasar açıklaması, hasarsız benzerine göre fark.
 - hasarli.html sayfası, ilan listesinde 'Hasar durumu' süzgeci, ilan detayında hasar kartı, ilan verirken hasar durumu.
+
+## V26.7
+- İlan sayfasında fiyat analizi: aynı model, ±1 yıl hasarsız ilanların ortancası, aralık çubuğu ve benzer ilan bağlantısı.
+- Ortancanın %8+ altındaki ilanlara "İyi fiyat" etiketi.
+- Önerilen sıralamada aynı fotoğraf 20 ilan içinde tekrar etmez.
