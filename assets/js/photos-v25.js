@@ -1114,9 +1114,9 @@ T.CARS.forEach(c => {
   }
 });
 
-/* V26: ilan kataloğu 1000 ilana tamamlanır (sabit tohumlu, her açılışta aynı ilanlar). */
+/* V26.6: ilan kataloğu 10.253 ilana tamamlanır (sabit tohumlu, her açılışta aynı ilanlar). */
 (() => {
-  const TOTAL = 1000;
+  const TOTAL = 10253;
   let seed = 20261223;
   const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pick = a => a[Math.floor(rnd() * a.length)];
@@ -1187,4 +1187,42 @@ T.CARS.forEach(c => {
       catalogDemo: true,
     });
   }
+})();
+
+/* V26.6: hasarlı araçlar (ayrı tohumla; mevcut ilanların sırası bozulmaz) */
+(() => {
+  let seed = 7720261223;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const between = (a, b) => a + rnd() * (b - a);
+  const round = (x, n) => Math.round(x / n) * n;
+  const ZONE = { 'Ön': ['Ön tampon', 'Kaput', 'Sağ ön çamurluk', 'Sol ön çamurluk', 'Radyatör', 'Sağ far', 'Sol far'], 'Arka': ['Arka tampon', 'Bagaj kapağı', 'Arka panel', 'Sağ stop', 'Sol stop'], 'Sağ yan': ['Sağ ön kapı', 'Sağ arka kapı', 'Sağ marşpiyel', 'Sağ arka çamurluk'], 'Sol yan': ['Sol ön kapı', 'Sol arka kapı', 'Sol marşpiyel', 'Sol arka çamurluk'] };
+  const TYPES = [
+    ['hasarli', 34, [0.38, 0.58]], ['agir', 24, [0.27, 0.4]], ['dolu', 14, [0.1, 0.2]], ['motor', 14, [0.25, 0.42]], ['sel', 8, [0.45, 0.62]], ['yanik', 6, [0.55, 0.72]],
+  ];
+  const tot = TYPES.reduce((a, t) => a + t[1], 0);
+  const pickType = () => { let r = rnd() * tot; for (const t of TYPES) if ((r -= t[1]) <= 0) return t; return TYPES[0]; };
+  T.DAMAGE_TYPES = { hasarli: 'Hasarlı', agir: 'Ağır hasar kayıtlı', dolu: 'Dolu hasarlı', motor: 'Motor / mekanik arızalı', sel: 'Sel hasarlı', yanik: 'Yanık hasarlı' };
+  T.CARS.forEach(c => {
+    if (!c.gen || rnd() > 0.088) return;
+    const [type, , [lo, hi]] = pickType();
+    const zone = pick(Object.keys(ZONE));
+    const parts = Array.from(new Set(Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => pick(ZONE[zone]))));
+    const runs = type === 'dolu' ? true : type === 'agir' ? rnd() < 0.93 : type === 'yanik' ? false : type === 'sel' ? rnd() < 0.3 : type === 'motor' ? rnd() < 0.35 : rnd() < 0.55;
+    const airbag = type === 'hasarli' && zone === 'Ön' && rnd() < 0.45;
+    const desc = {
+      hasarli: `${zone} kısımdan hasarlı, onarılmadı. Hasarlı parçalar: ${parts.join(', ')}.${airbag ? ' Ön hava yastıkları açıldı.' : ''} ${runs ? 'Araç çalışır ve yürür durumda.' : 'Araç yürür durumda değil, çekiciyle alınmalı.'}`,
+      agir: `Sigorta şirketince ağır hasarlı (pert) kaydı var; ${zone.toLocaleLowerCase('tr')} kısım onarıldı. Onarılan parçalar: ${parts.join(', ')}. Ruhsatta ağır hasar şerhi bulunur.`,
+      dolu: `Dolu hasarlı: kaput, tavan ve bagajda göçükler var. Camlar sağlam, mekanik sorun yok.`,
+      motor: `Kaporta temiz; ${pick(['motor yağ yakıyor, revizyon gerekli', 'şanzıman arızalı', 'triger kayışı koptu, motor açılmalı', 'conta yakmış, hararet yapıyor', 'turbo arızalı'])}. ${runs ? 'Kısa mesafe yürür.' : 'Araç çalışmıyor.'}`,
+      sel: `Sel hasarlı: su kabin içine girdi. Döşeme ve elektronik aksam kontrol edilmeli. ${runs ? 'Araç çalışıyor.' : 'Araç çalışmıyor.'}`,
+      yanik: `Motor bölmesinde yangın çıktı; ${pick(['ön konsol ve kablo tesisatı', 'motor bölmesi ve kaput', 'kabin ön kısmı'])} hasarlı. Parça veya hurda olarak satılık.`,
+    }[type];
+    const cleanPrice = c.price;
+    c.price = round(c.price * (1 - between(lo, hi)), c.price > 1000000 ? 5000 : 2500);
+    if (type === 'agir' || type === 'hasarli' || type === 'sel' || type === 'yanik') c.tramer = round(Math.max(c.tramer || 0, cleanPrice * between(0.25, 0.55)), 1000);
+    if (type === 'hasarli' || type === 'agir') c.changed = Array.from(new Set([...(type === 'agir' ? parts : []), ...(c.changed || [])]));
+    c.select = false;
+    c.damage = { type, label: T.DAMAGE_TYPES[type], desc, runs, zone: type === 'hasarli' || type === 'agir' ? zone : '', parts, airbag, cleanPrice };
+  });
 })();

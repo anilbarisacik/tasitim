@@ -179,13 +179,14 @@ T.toggleCmp = id => { let c = T.cmp(); if (c.includes(id)) c = c.filter(x => x !
 T.tintOf = c => { const P = ['#DCE3FF', '#FFE2D6', '#D6F2E4', '#FFEFC2', '#E8DEFF', '#D4ECFF', '#FFDDE6']; let h = 0; for (const ch of String(c.id || c.model || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return P[h % P.length]; };
 T.carCard = c => `<article class="car">
   <div class="car-media v25-media" style="--tint:${T.tintOf(c)}"><a class="car-photo-link" href="${T.carHref(c)}" aria-label="${esc(T.carName(c))} detaylarını incele">${T.img(c, 960, 'loading="lazy" decoding="async"')}</a><span class="loc">${ic('pin')}${esc(c.imageCredit?.city || c.city)}</span>
-    <div class="car-badges">${c.user ? '<span class="badge dark">Yeni ilan</span>' : c.select ? '<span class="badge dark">Taşıtım Select</span>' : ''}</div>
+    <div class="car-badges">${c.damage ? `<span class="badge dmg-badge">${esc(c.damage.label)}</span>` : c.user ? '<span class="badge dark">Yeni ilan</span>' : c.select ? '<span class="badge dark">Taşıtım Select</span>' : ''}</div>
   </div>
   <button class="fav-btn" data-fav="${esc(c.id)}" aria-pressed="${T.favs().includes(c.id)}" aria-label="${esc(T.carName(c))} favorilere ekle">${ic('heart')}</button>
   <div class="car-body">
     <h3><a href="${T.carHref(c)}">${esc(c.brand)} <span class="lt">${esc(c.model)}</span></a></h3>
     <p class="small car-trim">${esc(c.trim || '')}</p>
     <div class="car-meta"><span>${c.year}</span><span>${num(c.km)} km</span><span>${esc(c.fuel)}</span></div>
+    ${c.damage ? `<p class="dmg-note">${c.damage.runs ? 'Yürür' : 'Yürümez'}${c.damage.cleanPrice ? ` · hasarsız benzerinden %${Math.round((1 - c.price / c.damage.cleanPrice) * 100)} ucuz` : ''}</p>` : ''}
     <div class="car-foot"><span><span class="price">${tl(c.price)}</span><small class="tiny" style="display:block" title="%40 peşinat, 24 ay, aylık %3,49">Aylık ${tl(Math.round(c.price * .6 * .0349 / (1 - 1.0349 ** -24) / 100) * 100)}’den</small></span><label class="cmp"><input type="checkbox" data-cmp="${esc(c.id)}" ${T.cmp().includes(c.id) ? 'checked' : ''}> Karşılaştır</label></div>
   </div></article>`;
 
@@ -207,7 +208,7 @@ T.renderCmpBar = () => {
 /* ---------- başlık ---------- */
 const NAV = [['araclar.html', 'Araç Al'], ['arac-sat.html', 'Araç Sat'], ['servis.html', 'Servis'], ['cuzdan.html', 'Kampanyalar'], ['garaj.html', 'Garajım']];
 const NAV2 = [
-  ['Araç al', [['araclar', 'Satılık araçlar'], ['sifir', 'Sıfır araç fiyatları'], ['select', 'Taşıtım Select'], ['acik-artirma', 'Açık artırma'], ['akilli-oneriler', 'Sana uygun araçlar'], ['karsilastir', 'Karşılaştır', 'scale']]],
+  ['Araç al', [['araclar', 'Satılık araçlar'], ['sifir', 'Sıfır araç fiyatları'], ['hasarli', 'Hasarlı araçlar'], ['select', 'Taşıtım Select'], ['acik-artirma', 'Açık artırma'], ['akilli-oneriler', 'Sana uygun araçlar'], ['karsilastir', 'Karşılaştır', 'scale']]],
   ['Araç sat', [['arac-sat', 'İlan ver'], ['degerleme', 'Değerleme'], ['arac-gecmisi', 'Araç geçmişi'], ['ekspertiz', 'Ekspertiz']]],
   ['Garajım', [['garaj', 'Dijital Garaj'], ['cuzdan', 'Cüzdan ve kuponlar'], ['yakit', 'Yakıt ve rota'], ['yikama', 'Yıkama']]],
   ['Finans', [['finansman', 'Taşıt kredisi'], ['sigorta', 'Sigorta ve kasko'], ['abonelik', 'Araç aboneliği']]],

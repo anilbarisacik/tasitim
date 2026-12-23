@@ -1770,3 +1770,28 @@ img.ok~.trp-ov{opacity:1}
 .cont-img{display:block;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#eef0f4;margin-bottom:8px}
 .cont-img img{width:100%;height:100%;object-fit:cover}
 .cont-car small{color:var(--muted,#667);font-size:13px}.cont-car strong{font-size:16px;margin-top:2px}
+/* V26.6 hasarlı */
+.badge.dmg-badge{background:#FFE4E4;color:#B42318;font-weight:700}
+.dmg-note{margin:6px 0 0;font-size:13px;font-weight:600;color:#B42318}
+.dmg-top{margin:6px 0 0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.dmg-card{border:1px solid #FFC9C9}
+.dmg-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 0}
+.dmg-facts div{background:var(--bg-soft,#F5F6FA);border-radius:12px;padding:10px 12px}
+.dmg-facts dt{font-size:12.5px;color:var(--muted)}.dmg-facts dd{margin:2px 0 0;font-weight:700}
+.wrap-row{flex-wrap:wrap;gap:8px}
+.dmg-sum{grid-template-columns:repeat(4,1fr)}
+.dmg-sum .card{display:flex;flex-direction:column;gap:4px}
+.dmg-chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.dmg-chips .chip small{color:inherit;font-weight:600;margin-left:4px}
+.dmg-chips .chip[aria-pressed=true]{background:var(--ink,#111);color:#fff}
+.dmg-f{grid-template-columns:2fr 1fr 1fr 1fr 1fr}
+#h-count{margin:14px 0 10px}
+.dmg-help{margin-top:28px}
+.dmg-q{border-top:1px solid var(--line,#e6e8ef);padding:10px 0}.dmg-q summary{cursor:pointer;font-weight:700}
+.dmg-q p{margin:6px 0 0}
+.dmg-sell{margin-top:16px;padding:14px;border-radius:14px;background:#FFF4F4}
+.dmg-sell p{margin:4px 0 10px}
+@media (max-width:1260px){.dmg-f{grid-template-columns:1fr 1fr}.dmg-f .field:first-child{grid-column:1/-1}.dmg-sum{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.dmg-f{grid-template-columns:1fr}.dmg-sum{grid-template-columns:1fr 1fr}}
+.dmg-f{grid-template-columns:repeat(4,1fr)}.dmg-f .field:first-child{grid-column:1/-1}@media (max-width:1260px){.dmg-f{grid-template-columns:1fr 1fr}}@media (max-width:480px){.dmg-f{grid-template-columns:1fr}}
+.dmg-help .checks li{color:var(--ink)}

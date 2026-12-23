@@ -230,3 +230,8 @@ manifest.webmanifest, sw.js                PWA ve çevrimdışı önbellek
 - Ana sayfada "Kaldığın yerden devam et": son bakılan ilanlar, son aramalar ve 45 gün içindeki muayene/sigorta/kasko/bakım tarihleri.
 - Arama paleti (/ veya Ctrl+K) boşken son aramalar, son bakılanlar ve hızlı işlemler.
 - garaj.html?kayit=1 araç günlüğü formunu doğrudan açar.
+
+## V26.6
+- İlan kataloğu 10.253 ilana çıktı (sabit tohumlu üretim).
+- Hasarlı araçlar: 943 ilan, 6 hasar türü (hasarlı, ağır hasar kayıtlı, dolu, motor/mekanik, sel, yanık), yürür durumu, hasar açıklaması, hasarsız benzerine göre fark.
+- hasarli.html sayfası, ilan listesinde 'Hasar durumu' süzgeci, ilan detayında hasar kartı, ilan verirken hasar durumu.

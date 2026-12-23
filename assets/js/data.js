@@ -86,6 +86,7 @@ T.GROUPS = [
 T.SERVICES = [
   ['araclar','İkinci El Araçlar','Doğrulanmış ilan havuzu','car','#2B3CFF','al-sat','Filtrele, karşılaştır, favorile ve ilan sahibine tek tıkla ulaş.'],
   ['arac-sat','Hızlı Satış','Aracını dakikalar içinde ilana çıkar','tag','#2B3CFF','al-sat','4 adımda ilanını oluştur; değerleme motoru sana fiyat aralığı önersin.'],
+  ['hasarli','Hasarlı Araçlar','Hasarlı, ağır hasar kayıtlı ve arızalı ilanlar','alert','#E5484D','al-sat','Hasar türünü, yürür durumunu ve hasarsız fiyatına göre indirimi açıkça gösteren ilanlar.'],
   ['sifir','Sıfır Araç Fiyatları','Tüm markaların güncel liste fiyatları','tag','#2B3CFF','al-sat','Markaların resmî listelerinden model başlangıç fiyatları, kampanyalar ve kredi hesabı.'],
   ['degerleme','Araç Değerleme','Aracının piyasa değerini öğren','chart','#2B3CFF','al-sat','Model yılı, kilometre, hasar ve donanıma göre tahmini değer aralığı.'],
   ['acik-artirma','Açık Artırma','Özel araçlara teklif ver','gavel','#2B3CFF','al-sat','Canlı sayaçlı lotlar, teklif geçmişi ve otomatik artış adımları.'],

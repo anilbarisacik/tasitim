@@ -223,6 +223,7 @@ T.pages.araclar = () => {
         ${T.field('gear', 'Vites', { opts: ['Tümü', 'Otomatik', 'Manuel'], val: P.get('gear') || 'Tümü', req: false })}
         ${T.field('body', 'Kasa', { opts: ['Tümü', 'Sedan', 'SUV', 'Hatchback', 'Station Wagon', 'Coupe','Pickup','MPV'], val: P.get('body') || 'Tümü', req: false })}
         ${T.field('city', 'Şehir', { opts: ['Tümü', ...cities], val: P.get('city') || 'Tümü', req: false })}
+        ${T.field('dmg', 'Hasar durumu', { opts: [['Tümü', 'Tümü'], ['yok', 'Hasarsız'], ['var', 'Hasarlı (hepsi)'], ...Object.entries(T.DAMAGE_TYPES || {}).map(([k, n]) => [k, n])], val: P.get('dmg') || 'Tümü', req: false })}
         <label class="check"><input type="checkbox" name="select" value="1" ${P.get('select') ? 'checked' : ''}> Yalnız Taşıtım Select</label>
         <label class="check"><input type="checkbox" name="clean" value="1" ${P.get('clean') ? 'checked' : ''}> Hasar kaydı olmayanlar</label>
       </form>
@@ -246,14 +247,14 @@ T.pages.araclar = () => {
         && (v.brand === 'Tümü' || c.brand === v.brand) && (v.city === 'Tümü' || c.city === v.city) && (v.fuel === 'Tümü' || c.fuel === v.fuel)
         && (v.gear === 'Tümü' || c.gear === v.gear) && (v.body === 'Tümü' || c.body === v.body)
         && (!v.minP || c.price >= +v.minP) && (!v.trphoto || c.localTR) && (!v.maxP || c.price <= +v.maxP) && (!v.minY || c.year >= +v.minY) && (!v.maxKm || c.km <= +v.maxKm)
-        && (!v.select || c.select) && (!v.clean || c.tramer === 0) && (!v.trphoto || c.localTR);
+        && (!v.select || c.select) && (!v.clean || (c.tramer === 0 && !c.damage)) && (!v.trphoto || c.localTR) && (!v.dmg || v.dmg === 'Tümü' || (v.dmg === 'yok' ? !c.damage : v.dmg === 'var' ? !!c.damage : c.damage?.type === v.dmg));
     });
     const s = { pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price, y: (a, b) => b.year - a.year, k: (a, b) => a.km - b.km, n: (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) }[v.sort];
     if (s) list = list.sort(s); else list.sort((a,b)=>Number(!!b.user)-Number(!!a.user)||(b.listedAt||0)-(a.listedAt||0));
     $('#count').textContent = `${num(list.length)} ilan`; chipSync();
     const active = Object.entries(v).filter(([k,x])=>k!=='sort' && x && x!=='Tümü');
     $('.lst-open').innerHTML = `${ic('filter')} Filtreler${active.length?' ('+active.length+')':''}`;
-    $('#active-filters').innerHTML = active.map(([k,x])=>`<button type="button" data-clear-filter="${esc(k)}">${esc(({trphoto:'Türk plakalı fotoğraf',select:'Select',clean:'Hasar kaydı yok',minP:'Min. '+tl(x),maxP:'Maks. '+tl(x),minY:x+' ve sonrası',maxKm:'≤ '+num(x)+' km'})[k]||x)} ${ic('x')}</button>`).join('');
+    $('#active-filters').innerHTML = active.map(([k,x])=>`<button type="button" data-clear-filter="${esc(k)}">${esc(({trphoto:'Türk plakalı fotoğraf',select:'Select',clean:'Hasar kaydı yok',dmg:({yok:'Hasarsız',var:'Hasarlı'})[x]||(T.DAMAGE_TYPES||{})[x]||x,minP:'Min. '+tl(x),maxP:'Maks. '+tl(x),minY:x+' ve sonrası',maxKm:'≤ '+num(x)+' km'})[k]||x)} ${ic('x')}</button>`).join('');
     T._lst = list; T._lstN = 12;
     $('#list').innerHTML = list.length ? list.slice(0, T._lstN).map(T.carCard).join('') : T.empty('search', 'Bu kriterlere uygun ilan yok', 'Filtreleri gevşetmeyi veya aramayı kaydedip yeni ilanlardan haberdar olmayı dene.');
     T.lstMore();
@@ -602,3 +603,97 @@ T.pages['404'] = () => simple('Sayfa bulunamadı', 'Aradığın sayfa taşınmı
   };
 })();
 (() => { const a = T.pages.araclar; if (!a) return; T.pages.araclar = () => { a(); const v = (qs('q') || '').trim(); if (v.length >= 2) T.Store.set('searches', [v, ...T.Store.get('searches', []).filter(x => x.toLocaleLowerCase('tr') !== v.toLocaleLowerCase('tr'))].slice(0, 8)); }; })();
+
+/* V26.6 · Hasarlı araçlar */
+(() => {
+  const pct = c => c.damage.cleanPrice ? Math.round((1 - c.price / c.damage.cleanPrice) * 100) : 0;
+  const arac = T.pages.arac;
+  T.pages.arac = () => {
+    arac();
+    const c = T.car(document.body.dataset.id || qs('id')); if (!c || !c.damage) return;
+    const d = c.damage;
+    const h = [...document.querySelectorAll('.card h3')].find(x => /Boya, değişen/.test(x.textContent));
+    const html = `<div class="card dmg-card"><div class="card-head"><h3>Hasar bilgisi</h3><span class="badge dmg-badge">${esc(d.label)}</span></div>
+      ${d.desc ? `<p class="mt">${esc(d.desc)}</p>` : ''}
+      <dl class="dmg-facts">
+        <div><dt>Durum</dt><dd>${d.runs ? 'Çalışır, yürür' : 'Yürümez, çekici gerekir'}</dd></div>
+        ${d.zone ? `<div><dt>Hasar bölgesi</dt><dd>${esc(d.zone)}</dd></div>` : ''}
+        ${d.airbag ? '<div><dt>Hava yastığı</dt><dd>Açılmış</dd></div>' : ''}
+        ${d.cleanPrice ? `<div><dt>Hasarsız benzeri</dt><dd>≈ ${tl(d.cleanPrice)}</dd></div><div><dt>Fark</dt><dd>%${pct(c)} daha ucuz</dd></div>` : ''}
+      </dl>
+      <div class="row wrap-row mt"><a class="btn btn-accent btn-sm" href="ekspertiz.html">${ic('shield')} Ekspertiz randevusu</a><a class="btn btn-outline btn-sm" href="arac-gecmisi.html">${ic('doc')} Hasar geçmişini sorgula</a>${d.runs ? '' : `<a class="btn btn-outline btn-sm" href="yol-yardim.html">${ic('wrench')} Çekici çağır</a>`}</div>
+      <p class="tiny muted mt">Onarım maliyeti ilandaki açıklamadan tahmin edilemez. Satın almadan önce ekspertiz yaptır ve ruhsattaki şerhi kontrol et.</p></div>`;
+    (h ? h.closest('.card') : $('#safety'))?.insertAdjacentHTML('beforebegin', html);
+    const t = $('h1'); if (t && !t.querySelector('.dmg-badge')) t.insertAdjacentHTML('afterend', `<p class="dmg-top"><span class="badge dmg-badge">${esc(d.label)}</span> ${d.runs ? 'Yürür durumda' : 'Yürümez'}</p>`);
+  };
+
+  T.pages.hasarli = () => {
+    const all = T.allCars().filter(c => c.damage);
+    const P = new URLSearchParams(location.search);
+    const brands = [...new Set(all.map(c => c.brand))].sort((a, b) => a.localeCompare(b, 'tr'));
+    const cities = [...new Set(all.map(c => c.city))].sort((a, b) => a.localeCompare(b, 'tr'));
+    const cnt = {}; all.forEach(c => cnt[c.damage.type] = (cnt[c.damage.type] || 0) + 1);
+    const avg = Math.round(all.reduce((s, c) => s + pct(c), 0) / Math.max(1, all.length));
+    const cheapest = all.reduce((m, c) => !m || c.price < m.price ? c : m, null);
+    const INFO = {
+      hasarli: 'Kaza sonrası onarılmamış araç. Fotoğraf ve açıklamadaki parçalar değişecek; onarım fiyatını servisten al.',
+      agir: 'Sigorta şirketi onarımı ekonomik bulmamış (pert). Araç onarılıp yeniden trafiğe çıkmış; ruhsatta şerh bulunur, kasko ve ikinci el değeri düşüktür.',
+      dolu: 'Kaportada dolu göçükleri. Çoğunlukla boyasız göçük düzeltmeyle giderilir; mekanik etkisi genelde yoktur.',
+      motor: 'Kaporta sağlam, motor veya şanzıman arızalı. Revizyon maliyeti araç değerine yakın olabilir.',
+      sel: 'Su kabine ya da motora girmiş. Elektronik arızalar aylar sonra çıkabilir; dikkatli ekspertiz şart.',
+      yanik: 'Yangın görmüş araç. Genellikle parça veya hurda olarak alınır.',
+    };
+    const el = T.shell('hasarli', `
+      <div class="nc-sum dmg-sum">
+        <div class="card"><small class="muted">Hasarlı ilan</small><b>${num(all.length)}</b></div>
+        <div class="card"><small class="muted">Yürür durumda</small><b>${num(all.filter(c => c.damage.runs).length)}</b></div>
+        <div class="card"><small class="muted">Ortalama fark</small><b>%${avg} daha ucuz</b></div>
+        <div class="card"><small class="muted">En uygun</small><b>${cheapest ? esc(T.carName(cheapest)) + ' · ' + tl(cheapest.price) : '-'}</b></div>
+      </div>
+      <div class="chips dmg-chips" role="group" aria-label="Hasar türü">${[['', 'Tümü', all.length], ...Object.entries(T.DAMAGE_TYPES).map(([k, n]) => [k, n, cnt[k] || 0])].map(([k, n, x]) => `<button type="button" class="chip" data-dt="${k}" aria-pressed="${(P.get('tur') || '') === k}">${n} <small>${num(x)}</small></button>`).join('')}</div>
+      <form class="card nc-f dmg-f" id="hf" onsubmit="return false">
+        ${T.field('q', 'Ara', { val: P.get('q') || '', req: false, attrs: 'placeholder="Örn. Egea, Corolla, SUV" type="search"' })}
+        ${T.field('brand', 'Marka', { opts: [['', 'Tüm markalar'], ...brands], val: P.get('brand') || '', req: false })}
+        ${T.field('city', 'Şehir', { opts: [['', 'Tüm şehirler'], ...cities], val: P.get('city') || '', req: false })}
+        ${T.field('runs', 'Yürür durumu', { opts: [['', 'Hepsi'], ['1', 'Yürür'], ['0', 'Yürümez']], val: P.get('runs') || '', req: false })}
+        ${T.field('sort', 'Sırala', { opts: [['d', 'En büyük fark'], ['pa', 'Fiyat: artan'], ['pd', 'Fiyat: azalan'], ['y', 'En yeni model'], ['n', 'En yeni ilan']], val: P.get('sort') || 'd', req: false })}
+      </form>
+      <p class="muted small" id="h-count" aria-live="polite"></p>
+      <div class="cars" id="h-list"></div>
+      <div class="lst-more"><button type="button" class="btn btn-outline btn-lg" id="h-more">Daha fazla göster</button></div>
+      <div class="grid g2 dmg-help">
+        <div class="card"><h3>Hasarlı araç alırken</h3><ul class="checks">
+          <li>Ruhsatta ağır hasar şerhi olup olmadığına bak.</li>
+          <li>Şasi numarasıyla hasar ve kilometre geçmişini sorgula.</li>
+          <li>Onarım için en az iki servisten fiyat al; parça bulunabilirliğini sor.</li>
+          <li>Yürümeyen araçta çekici ücretini bütçene ekle.</li>
+          <li>Kasko şirketinin aracı sigortalayıp sigortalamayacağını önceden öğren.</li>
+        </ul><div class="row wrap-row mt"><a class="btn btn-accent btn-sm" href="ekspertiz.html">Ekspertiz randevusu</a><a class="btn btn-outline btn-sm" href="arac-gecmisi.html">Araç geçmişi</a></div></div>
+        <div class="card"><h3>Hasar türleri ne anlama gelir?</h3>${Object.entries(T.DAMAGE_TYPES).map(([k, n]) => `<details class="dmg-q"><summary>${n}</summary><p class="small">${INFO[k]}</p></details>`).join('')}
+          <div class="dmg-sell"><b>Aracın hasarlı mı?</b><p class="small muted">Hasar durumunu açıkça yaz, fotoğrafları ekle; alıcılar doğru teklif versin.</p><a class="btn btn-primary btn-sm" href="arac-sat.html">Hasarlı aracını sat</a></div></div>
+      </div>`, { sub: 'Hasarlı, ağır hasar kayıtlı, dolu, sel ve arızalı araçlar. Her ilanda hasar açıklaması, yürür durumu ve hasarsız benzerine göre fiyat farkı.' });
+    let type = P.get('tur') || '', n = 24, list = [];
+    const f = $('#hf');
+    const norm = s => String(s).toLocaleLowerCase('tr');
+    const draw = () => {
+      $('#h-list').innerHTML = list.length ? list.slice(0, n).map(T.carCard).join('') : T.empty('search', 'Bu kriterlere uygun hasarlı ilan yok', 'Filtreleri gevşetmeyi dene.');
+      $('#h-more').parentElement.style.display = list.length > n ? '' : 'none';
+      T.hydratePhotos?.();
+    };
+    const run = () => {
+      const v = formData(f); const q = norm(v.q || '').trim();
+      list = all.filter(c => (!type || c.damage.type === type) && (!v.brand || c.brand === v.brand) && (!v.city || c.city === v.city) && (v.runs === '' || v.runs == null || String(+c.damage.runs) === v.runs)
+        && (!q || q.split(/\s+/).every(w => norm(`${c.brand} ${c.model} ${c.trim || ''} ${c.body} ${c.city} ${c.damage.label}`).includes(w))));
+      const s = { d: (a, b) => pct(b) - pct(a), pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price, y: (a, b) => b.year - a.year, n: (a, b) => (b.listedAt || 0) - (a.listedAt || 0) }[v.sort || 'd'];
+      list.sort(s); n = 24;
+      $('#h-count').textContent = `${num(list.length)} hasarlı ilan`;
+      $$('[data-dt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dt === type));
+      draw();
+      const p = new URLSearchParams(Object.entries({ ...v, tur: type, sort: v.sort === 'd' ? '' : v.sort }).filter(([, x]) => x)); history.replaceState(null, '', p.toString() ? '?' + p : location.pathname);
+    };
+    f.addEventListener('input', run); f.addEventListener('change', run);
+    $('.dmg-chips').onclick = e => { const b = e.target.closest('[data-dt]'); if (b) { type = b.dataset.dt; run(); } };
+    $('#h-more').onclick = () => { n += 24; draw(); };
+    run();
+  };
+})();
