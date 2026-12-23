@@ -2,6 +2,12 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V25.1: kiralama
+
+- Günlük kiralama: şehir, tarih ve saat seçimi; sınıf ve otomatik vites süzgeci; katalogdan 40 araç; seçilen araç için ek hizmetler, genç sürücü ve tek yön ücreti, depozito ve anlık toplam; rezervasyon sonrası teslim kontrol listesi.
+- Aylık ve uzun dönem kiralama: araç, süre (12–48 ay) ve yıllık kilometreye göre tahmini aylık ücret, şirketler için KDV hariç tutar, teklif isteği.
+- Aracını kirala: garajdaki araç için müsait günler, tahmini aylık kazanç ve uygunluk kontrolü; sigorta ortağıyla açılacak hizmet için ön başvuru.
+
 ## V25.0 — Türkiye çekimleri, hızlı keşif ve yerel görsel paketi
 
 - Katalog 36 araçtan **55 örnek araca** genişletildi. Önceki araç sayfaları korunmuştur.

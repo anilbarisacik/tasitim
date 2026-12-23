@@ -100,7 +100,7 @@ T.SERVICES = [
   ['yol-yardim','Yol Yardım','7/24 çekici ve yol desteği','truck','#FF5A4E','bakim','Konumunu paylaş, ihtiyacını seç; talebinin durumunu canlı izle.'],
   ['yikama','Araç Yıkama','Yıkama ve detaylı temizlik','wash','#FF5A4E','bakim','Hava tahminine göre en uygun günü seç, paketini rezerve et.'],
   ['garaj','Dijital Garaj','Tüm araçların tek yerde','garage','#FF5A4E','bakim','Muayene, sigorta ve bakım tarihlerini takip et; hatırlatma al.'],
-  ['kiralama','Araç Kiralama','Günlük ve haftalık kiralama','key','#0EA5E9','mobilite','Sınıf, tarih ve ek hizmet seç; toplam ücreti anında gör.'],
+  ['kiralama','Araç Kiralama','Günlük, aylık ve uzun dönem kiralama','key','#0EA5E9','mobilite','Günlük kirala, aylık sabit ödemeyle araç kullan ya da kendi aracını kiraya ver.'],
   ['abonelik','Araç Aboneliği','Esnek aylık kullanım','repeat','#0EA5E9','mobilite','Sigorta, bakım ve vergi dahil tek aylık ödeme ile araç kullan.'],
   ['sarj','Şarj İstasyonları','Yakındaki şarj noktaları','bolt','#0EA5E9','mobilite','OpenStreetMap verisiyle gerçek şarj istasyonları ve şarj maliyeti.'],
   ['otopark','Otopark','Park yeri bul','park','#0EA5E9','mobilite','Haritadaki gerçek otoparklar ve süreye göre ücret hesaplama.'],

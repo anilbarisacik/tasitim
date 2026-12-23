@@ -1639,3 +1639,37 @@ img.ok~.trp-ov{opacity:1}
 .v25-credit[hidden]{display:none}
 .v25-mobile-summary{display:none}
 @media(max-width:640px){.v25-mobile-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.v25-mobile-summary div{display:flex;flex-direction:column;gap:1px}.v25-mobile-summary small{font-size:12px;color:var(--muted)}.v25-mobile-summary b{font-size:19px;color:var(--ink)}.v25-mobile-summary strong{font-size:24px;letter-spacing:-.025em;color:var(--ink)}.v25-mobile-summary a{flex:none}}
+/* V25.1: kiralama */
+.rent-tabs{margin-bottom:22px}
+.rent-search{display:grid;grid-template-columns:1.3fr 1fr .7fr 1fr .7fr 1.2fr;gap:12px;padding:16px;align-items:end}
+.rent-search .field{margin:0}
+.rent-filter{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 6px}
+.rent-filter .lst-chips{margin:0}
+.rent-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
+.rent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.rent-car{border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card,#fff);display:flex;flex-direction:column;transition:border-color .15s}
+.rent-car.on{border-color:#2B3CFF;box-shadow:0 0 0 3px rgba(43,60,255,.12)}
+.rent-car .car-media{aspect-ratio:16/10;border-radius:0;position:relative}
+.rent-car .car-media img{width:100%;height:100%;object-fit:cover}
+.rent-cls{position:absolute;left:10px;top:10px}
+.rent-car-b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px;flex:1}
+.rent-car-b>b{font-size:15.5px}
+.rent-car-f{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:auto;padding-top:10px}
+.rent-car-f .price{font-size:19px;font-weight:800}
+.rent-sum{position:sticky;top:84px;padding:18px}
+.rent-sum-empty{text-align:center;padding:30px 10px;color:var(--muted)}.rent-sum-empty svg{width:34px;height:34px;color:#2B3CFF}.rent-sum-empty b{display:block;color:var(--ink);margin:8px 0 4px;font-size:17px}
+.rent-sum-car{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center}.rent-sum-car .car-media{aspect-ratio:4/3;border-radius:10px;overflow:hidden}.rent-sum-car img{width:100%;height:100%;object-fit:cover}.rent-sum-car small{display:block}
+.rent-ex{display:grid;gap:8px}.rent-ex .check{align-items:flex-start}.rent-ex small{display:block}
+.rent-lines{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0;font-size:14.5px}.rent-lines dd{margin:0;text-align:right;font-weight:700}.rent-lines .tot{font-size:18px;font-weight:800;color:var(--ink);border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
+.rent-check{margin-top:14px;padding:14px;border-radius:14px;background:var(--surface-2,#F4F5F8)}.rent-check ul,.rent-incl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.rent-check li,.rent-incl li{display:flex;gap:8px;align-items:flex-start;font-size:14.5px}.rent-check svg,.rent-incl svg{width:18px;height:18px;flex:none;color:var(--green)}.rent-incl li.no svg{color:#B45309}
+.rent-info{margin-top:40px}.rent-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0}.rent-facts>div{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card,#fff)}.rent-facts b{display:block;margin:10px 0 4px}.rent-facts p{margin:0;font-size:14px;color:var(--muted)}
+.rent-lt{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.rent-lt .car-media{aspect-ratio:16/10;border-radius:14px;overflow:hidden}.rent-lt .car-media img{width:100%;height:100%;object-fit:cover}
+.rent-lt fieldset{border:0;padding:0;margin:0}.rent-lt legend{font-weight:700;font-size:14px;margin-bottom:8px;padding:0}
+.seg-opt{position:relative;cursor:pointer}.seg-opt input{position:absolute;opacity:0;pointer-events:none}.seg-opt span{display:block;padding:8px 16px;border-radius:var(--pill,999px);font-weight:700;font-size:14.5px;color:var(--muted)}.seg-opt input:checked+span{background:var(--card,#fff);color:var(--ink);box-shadow:var(--sh-1)}.seg-opt input:focus-visible+span{outline:2px solid #2B3CFF;outline-offset:2px}
+.rent-days{display:flex;gap:8px;flex-wrap:wrap}.rent-days .seg-opt span{border:1.5px solid var(--line);min-width:52px;text-align:center}.rent-days .seg-opt input:checked+span{border-color:#2B3CFF;background:#EEF0FF;color:#1D2BD6;box-shadow:none}
+.rent-share-hero{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;margin-bottom:14px}
+.rent-steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px}
+@media (max-width:1100px){.rent-search{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:980px){.rent-layout,.rent-lt,.rent-share-hero{grid-template-columns:1fr}.rent-sum{position:static}.rent-facts{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.rent-search{grid-template-columns:1fr 1fr}.rent-search .field:first-child,.rent-search .field:last-child{grid-column:1/-1}.rent-facts{grid-template-columns:1fr}.rent-grid{grid-template-columns:1fr}.rent-tabs{display:flex;width:100%}.rent-tabs button{flex:1;padding:8px 6px;font-size:13.5px}}

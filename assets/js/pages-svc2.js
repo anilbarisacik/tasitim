@@ -192,24 +192,117 @@ P.yikama = () => {
 
 /* ========================== KİRALAMA ========================== */
 P.kiralama = () => {
-  const cls = [['eko', 'Ekonomi', 'egea', 1350, 'Fiat Egea veya benzeri · Manuel'], ['orta', 'Orta sınıf', 'toyota', 2100, 'Toyota Corolla veya benzeri · Otomatik'], ['suv', 'SUV', 'mercedes', 4200, 'Mercedes-Benz GLC veya benzeri'], ['ev', 'Elektrikli', 'togg', 2900, 'Togg T10X veya benzeri'], ['premium', 'Premium', 'bmw', 5400, 'BMW 5 Serisi veya benzeri']];
-  const extras = [['kasko', 'Tam kasko (muafiyetsiz)', 450], ['driver', 'Ek sürücü', 200], ['child', 'Çocuk koltuğu', 150], ['hgs', 'HGS / OGS', 100]];
-  T.shell('kiralama', `<div class="card pad-lg"><form id="kf" class="stack"><div class="choice-grid">${cls.map(([k, n, car, p, d], i) => `<label class="choice" style="padding:0;overflow:hidden"><input type="radio" name="cls" value="${k}" ${i === 1 ? 'checked' : ''}><div class="car-media" style="aspect-ratio:16/9">${T.img(T.car(car), 640)}</div><div style="padding:12px"><b>${n}</b><small>${d}</small><span class="price">${tl(p)}<small class="tiny"> /gün</small></span></div></label>`).join('')}</div>
-    <div class="form-grid"><div class="field"><label for="kc">Alış şehri</label><select id="kc" name="city"></select></div>${T.field('ret', 'Teslim', { opts: ['Aynı yere', 'Farklı şehre (+₺1.500)'] })}${T.field('from', 'Alış tarihi', { type: 'date', val: todayISO(2), attrs: `min="${todayISO()}"` })}${T.field('to', 'Teslim tarihi', { type: 'date', val: todayISO(5), attrs: `min="${todayISO(1)}"` })}${T.field('age', 'Sürücü yaşı', { type: 'number', val: 30, attrs: 'min="21" max="80"' })}${T.field('lic', 'Ehliyet yılı', { type: 'number', val: 8, attrs: 'min="1" max="60"', hint: 'Premium ve SUV için en az 3 yıl' })}</div>
-    <div class="choice-grid">${extras.map(([k, n, p]) => `<label class="check"><input type="checkbox" name="x_${k}" value="${p}"> ${n} (+${tl(p)}/gün)</label>`).join('')}</div>${T.couponField('kiralama', () => calc().total)}<div id="ko"></div><button class="btn btn-accent btn-lg">${ic('key')} Rezervasyonu tamamla</button></form></div>
-    <h2>Yakınındaki kiralama ofisleri</h2><div id="km"></div>`);
-  const f = $('#kf'); T.provinceSelect(f.city, T.Auth.user()?.city || 'İstanbul');
-  function calc() { const v = formData(f); const c = cls.find(x => x[0] === v.cls) || cls[1]; const days = Math.max(1, Math.round((new Date(v.to) - new Date(v.from)) / 864e5));
-    const ex = extras.reduce((s, [k, , p]) => s + (v['x_' + k] ? p : 0), 0); const disc = days >= 7 ? .15 : days >= 3 ? .07 : 0; const daily = c[3] * (1 - disc);
-    const total = Math.round(days * (daily + ex) + (v.ret.startsWith('Farklı') ? 1500 : 0) + (+v.age < 25 ? days * 250 : 0)); return { c, days, disc, daily, ex, total, v }; }
-  const show = () => { const r = calc(); $('#ko').innerHTML = `<div class="result"><div class="row between"><span>${r.days} gün · ${r.c[1]}</span><span class="big" style="font-size:30px;margin:0">${tl(r.total)}</span></div><dl class="mt"><dt>Günlük</dt><dd>${tl(Math.round(r.daily))}${r.disc ? ` (−%${r.disc * 100} uzun dönem)` : ''}</dd><dt>Ek hizmetler</dt><dd>${tl(r.ex)}/gün</dd>${+r.v.age < 25 ? `<dt>Genç sürücü</dt><dd>${tl(250)}/gün</dd>` : ''}<dt>Depozito</dt><dd>${tl(r.c[0] === 'premium' || r.c[0] === 'suv' ? 15000 : 5000)} (iade edilir)</dd></dl></div>`; };
-  f.addEventListener('input', show); f.addEventListener('change', show); show();
-  f.onsubmit = async e => { e.preventDefault(); if (!T.validate(f)) return; const r = calc();
-    if (r.v.to <= r.v.from) return T.toast('Teslim tarihi alıştan sonra olmalı', { err: true });
-    if (['premium', 'suv'].includes(r.c[0]) && +r.v.lic < 3) return T.toast('Bu sınıf için en az 3 yıllık ehliyet gerekir', { err: true });
-    if (!await T.requireAuth()) return; const b = await T.book('kiralama', `${r.c[1]} kiralama`, `${r.v.city} · ${r.days} gün · ${fdate(r.v.from)} – ${fdate(r.v.to)}`, { date: r.v.from, time: '10:00', price: r.total, coupon: r.v.coupon });
-    T.toast(`Rezervasyonun alındı · ${tl(b.price)}. Ödeme teslimde alınır.`, { href: 'hesap.html#islemler' }); };
-  T.poi($('#km'), { kinds: ['rental'], label: 'kiralama ofisi', color: '#1E6FB8', radius: 10000 });
+  const r50 = x => Math.round(x / 50) * 50;
+  const CLS = { eko: 'Ekonomi', orta: 'Orta sınıf', suv: 'SUV', ev: 'Elektrikli', premium: 'Premium' };
+  const clsOf = c => c.fuel === 'Elektrik' ? 'ev' : c.price >= 3500000 ? 'premium' : c.body === 'SUV' ? 'suv' : c.price < 1300000 ? 'eko' : 'orta';
+  const fleet = T.CARS.filter(c => c.year >= 2019).map(c => ({ c, k: clsOf(c), day: Math.max(1100, r50(c.price * 0.0012)), dep: c.price >= 3500000 ? 25000 : c.price >= 2000000 ? 15000 : 7500 })).sort((a, b) => a.day - b.day);
+  const EXTRAS = [['kasko', 'Muafiyetsiz tam koruma', 450, 'Hasarda cebinden para çıkmaz'], ['driver', 'Ek sürücü', 200, 'İkinci kişi de kullanabilir'], ['child', 'Çocuk koltuğu', 150, '0–12 yaş'], ['hgs', 'HGS etiketi', 100, 'Köprü ve otoyol geçişleri sonra yansıtılır']];
+  const mode = ['gunluk', 'uzun', 'kirala'].includes(qs('mod')) ? qs('mod') : 'gunluk';
+  const C = T.shell('kiralama', `<div class="rent-tabs seg" role="group" aria-label="Kiralama türü">${[['gunluk', 'Günlük kiralama'], ['uzun', 'Aylık ve uzun dönem'], ['kirala', 'Aracını kirala']].map(([k, n]) => `<button type="button" data-mod="${k}" aria-pressed="${k === mode}">${n}</button>`).join('')}</div><div id="rent-body"></div>`);
+  const body = $('#rent-body');
+  const go = m => { $$('[data-mod]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.mod === m); }); history.replaceState(null, '', 'kiralama.html' + (m === 'gunluk' ? '' : '?mod=' + m)); ({ gunluk: daily, uzun: longTerm, kirala: share })[m](); };
+  $$('[data-mod]').forEach(b => b.onclick = () => go(b.dataset.mod));
+
+  /* ---------- Günlük ---------- */
+  function daily() {
+    let pick = null, cls = 'all', auto = false, shown = 9;
+    body.innerHTML = `<form id="rq" class="card rent-search">
+      <div class="field"><label for="rq-city">Alış şehri</label><select id="rq-city" name="city"></select></div>
+      ${T.field('from', 'Alış', { type: 'date', val: todayISO(2), attrs: `min="${todayISO()}"` })}${T.field('ft', 'Saat', { opts: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'], val: '10:00' })}
+      ${T.field('to', 'Teslim', { type: 'date', val: todayISO(5), attrs: `min="${todayISO(1)}"` })}${T.field('tt', 'Saat', { opts: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'], val: '10:00' })}
+      ${T.field('ret', 'Teslim yeri', { opts: [['same', 'Aldığım yere'], ['other', 'Başka şehre (+₺1.500)']] })}</form>
+      <div class="rent-filter"><div class="lst-chips" role="group" aria-label="Araç sınıfı">${[['all', 'Tümü'], ...Object.entries(CLS)].map(([k, n]) => `<button type="button" class="chip" data-cls="${k}" aria-pressed="${k === 'all'}">${n}</button>`).join('')}</div><label class="check"><input type="checkbox" id="rq-auto"> Yalnız otomatik vites</label></div>
+      <p class="muted small" id="rq-count" aria-live="polite"></p>
+      <div class="rent-layout"><div><div class="rent-grid" id="rq-list"></div><div class="lst-more" id="rq-more"></div></div><aside class="rent-sum card" id="rq-sum"></aside></div>
+      <section class="rent-info"><h2>Kiralarken bilmen gerekenler</h2><div class="rent-facts">${[['fuel', 'Yakıt', 'Aracı aldığın yakıt seviyesinde teslim edersin.'], ['pin', 'Kilometre', 'Günlük 300 km dahil. Aşım km başına ₺6.'], ['shield', 'Depozito', 'Kartına bloke konur, teslimden sonra 3–7 iş günü içinde kalkar.'], ['calendar', 'İptal', 'Alıştan 24 saat öncesine kadar ücretsiz iptal.'], ['user', 'Sürücü', 'En az 21 yaş ve 1 yıllık ehliyet. 25 yaş altına günlük ₺250 ek ücret.'], ['doc', 'Teslim', 'Alırken aracın etrafını videoya çek; hasarları tutanağa yazdır.']].map(([i, t, d]) => `<div><span class="svc-ico">${ic(i)}</span><b>${t}</b><p>${d}</p></div>`).join('')}</div>
+      <p class="tiny muted">Fiyatlar ve koşullar örnektir; kesin ücret ve sözleşme şartları kiralama şirketinin onayıyla belirlenir.</p></section>
+      <h2 class="mt">Yakınındaki kiralama ofisleri</h2><div id="km"></div>`;
+    const f = $('#rq'); T.provinceSelect(f.city, T.Auth.user()?.city || 'İstanbul');
+    const days = () => { const v = formData(f); const ms = new Date(v.to + 'T' + v.tt) - new Date(v.from + 'T' + v.ft); return Math.max(1, Math.ceil(ms / 864e5 - 0.04)); };
+    const disc = d => d >= 7 ? .15 : d >= 3 ? .07 : 0;
+    const list = () => fleet.filter(x => (cls === 'all' || x.k === cls) && (!auto || x.c.gear !== 'Manuel'));
+    const card = x => { const d = days(), dd = r50(x.day * (1 - disc(d))); return `<article class="rent-car ${pick === x ? 'on' : ''}"><div class="car-media" style="--tint:${T.tintOf(x.c)}">${T.img(x.c, 640, 'loading="lazy"')}<span class="badge dark rent-cls">${CLS[x.k]}</span></div><div class="rent-car-b"><b>${esc(T.carName(x.c))}</b><small class="muted">veya benzeri · ${esc(x.c.gear || '')} · ${esc(x.c.fuel)}</small><div class="rent-car-f"><span><span class="price">${tl(dd)}</span><small class="tiny"> /gün</small><small class="tiny muted" style="display:block">${d} gün: ${tl(dd * d)}</small></span><button type="button" class="btn ${pick === x ? 'btn-primary' : 'btn-outline'} btn-sm" data-pick="${esc(x.c.id)}" aria-pressed="${pick === x}">${pick === x ? 'Seçildi' : 'Seç'}</button></div></div></article>`; };
+    const draw = () => { const l = list(); $('#rq-count').textContent = `${l.length} araç · ${days()} gün${disc(days()) ? ` · uzun kiralama indirimi %${Math.round(disc(days()) * 100)}` : ''}`; $('#rq-list').innerHTML = l.slice(0, shown).map(card).join('') || T.empty('car', 'Bu filtreye uygun araç yok', 'Sınıf ya da vites seçimini değiştir.');
+      $('#rq-more').innerHTML = l.length > shown ? `<button type="button" class="btn btn-outline" id="rq-mbtn">Daha fazla göster (${l.length - shown})</button>` : '';
+      $('#rq-mbtn') && ($('#rq-mbtn').onclick = () => { shown += 9; draw(); }); T.hydratePhotos?.(); summary(); };
+    const calc = () => { const B = $('#rq-book'); const v = { ...formData(f), ...(B ? formData(B) : {}) }; const d = days(); const ex = EXTRAS.reduce((s, [k, , p]) => s + (v['x_' + k] ? p : 0), 0); const dd = r50(pick.day * (1 - disc(d))); const young = +v.age < 25 ? d * 250 : 0; const oneWay = v.ret === 'other' ? 1500 : 0; return { v, d, dd, ex, young, oneWay, total: dd * d + ex * d + young + oneWay }; };
+    function summary() {
+      const S = $('#rq-sum');
+      if (!pick) { S.innerHTML = `<div class="rent-sum-empty">${ic('key')}<b>Araç seç</b><p class="small muted">Soldaki listeden bir araç seç; ek hizmetleri ve toplam ücreti burada göreceksin.</p></div>`; return; }
+      const prev = S.querySelector('form') ? formData(S.querySelector('form')) : {};
+      S.innerHTML = `<form id="rq-book" class="stack"><div class="rent-sum-car"><div class="car-media">${T.img(pick.c, 480)}</div><div><b>${esc(T.carName(pick.c))}</b><small class="muted">veya benzeri · ${CLS[pick.k]}</small></div></div>
+        <div class="rent-ex">${EXTRAS.map(([k, n, p, d]) => `<label class="check"><input type="checkbox" name="x_${k}" value="1" ${prev['x_' + k] ? 'checked' : ''}><span><b>${n}</b> <small class="muted">+${tl(p)}/gün · ${d}</small></span></label>`).join('')}</div>
+        <div class="form-grid">${T.field('age', 'Sürücü yaşı', { type: 'number', val: prev.age || 30, attrs: 'min="21" max="80"' })}${T.field('lic', 'Ehliyet (yıl)', { type: 'number', val: prev.lic || 5, attrs: 'min="1" max="60"' })}</div>
+        ${T.couponField('kiralama', () => calc().total)}<div id="rq-total"></div><button class="btn btn-accent btn-lg">${ic('key')} Rezervasyonu tamamla</button><p class="tiny muted">Şimdi ödeme alınmaz. Ödeme ve depozito araç tesliminde alınır.</p></form>`;
+      T.hydratePhotos?.();
+      const B = $('#rq-book'); const tot = () => { const r = calc(); $('#rq-total').innerHTML = `<dl class="rent-lines"><dt>${r.d} gün × ${tl(r.dd)}</dt><dd>${tl(r.dd * r.d)}</dd>${r.ex ? `<dt>Ek hizmetler</dt><dd>${tl(r.ex * r.d)}</dd>` : ''}${r.young ? `<dt>Genç sürücü</dt><dd>${tl(r.young)}</dd>` : ''}${r.oneWay ? `<dt>Başka şehre teslim</dt><dd>${tl(r.oneWay)}</dd>` : ''}<dt class="tot">Toplam</dt><dd class="tot">${tl(r.total)}</dd><dt>Depozito (iade edilir)</dt><dd>${tl(pick.dep)}</dd></dl>`; };
+      B.addEventListener('input', tot); B.addEventListener('change', tot); tot();
+      B.onsubmit = async e => { e.preventDefault(); if (!T.validate(B)) return; const r = calc();
+        if (r.v.to + r.v.tt <= r.v.from + r.v.ft) return T.toast('Teslim zamanı alıştan sonra olmalı.', { err: true });
+        if (pick.k === 'premium' && +r.v.lic < 3) return T.toast('Premium araçlar için en az 3 yıllık ehliyet gerekir.', { err: true });
+        if (!await T.requireAuth('Rezervasyon için giriş yapmalısın.')) return;
+        const b = await T.book('kiralama', `${T.carName(pick.c)} kiralama`, `${r.v.city} · ${r.d} gün · ${fdate(r.v.from)} ${r.v.ft} – ${fdate(r.v.to)} ${r.v.tt}`, { date: r.v.from, time: r.v.ft, price: r.total, coupon: r.v.coupon });
+        S.innerHTML = T.successBox('Rezervasyonun alındı', [['Rezervasyon no', String(b.id).slice(-6).toUpperCase()], ['Araç', T.carName(pick.c) + ' veya benzeri'], ['Alış', `${r.v.city} · ${fdate(r.v.from)} ${r.v.ft}`], ['Teslim', `${fdate(r.v.to)} ${r.v.tt}`], ['Ödenecek', tl(b.price)], ['Depozito', tl(pick.dep)]], `<a class="btn btn-light btn-sm" href="hesap.html#islemler">Rezervasyonlarım</a>`) + `<div class="rent-check"><b>Teslim alırken</b><ul>${['Aracın dört yanını ve iç kısmını videoya çek', 'Kilometre ve yakıt seviyesinin fotoğrafını çek', 'Var olan çizik ve hasarları tutanağa yazdır', 'Stepne, kriko, yangın tüpü ve ilk yardım çantasını kontrol et'].map(x => `<li>${ic('checkc')} ${x}</li>`).join('')}</ul></div>`; };
+    }
+    f.addEventListener('change', draw); f.addEventListener('input', debounce(draw, 200));
+    $$('[data-cls]').forEach(b => b.onclick = () => { cls = b.dataset.cls; shown = 9; $$('[data-cls]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+    $('#rq-auto').onchange = e => { auto = e.target.checked; shown = 9; draw(); };
+    $('#rq-list').onclick = e => { const b = e.target.closest('[data-pick]'); if (!b) return; pick = fleet.find(x => x.c.id === b.dataset.pick); draw(); if (innerWidth < 981) $('#rq-sum').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    draw();
+    T.poi($('#km'), { kinds: ['rental'], label: 'kiralama ofisi', color: '#1E6FB8', radius: 10000 });
+  }
+
+  /* ---------- Uzun dönem ---------- */
+  function longTerm() {
+    const pool = T.CARS.filter(c => c.year >= 2021).sort((a, b) => a.price - b.price);
+    body.innerHTML = `<div class="rent-lt"><form id="lt" class="card pad-lg stack"><h2 style="margin:0">Aylık sabit ödemeyle araç kullan</h2><p class="muted">Bakım, sigorta, kasko ve vergiler aylık ücrete dahil. Sen yalnızca yakıtını alırsın.</p>
+      <div class="field"><label for="lt-car">Araç</label><select id="lt-car" name="car">${pool.map(c => `<option value="${esc(c.id)}" ${c.id === (qs('car') || 'egea') ? 'selected' : ''}>${esc(T.carName(c))} · ${c.year}</option>`).join('')}</select></div>
+      <fieldset class="field"><legend>Süre</legend><div class="seg">${[12, 24, 36, 48].map(m => `<label class="seg-opt"><input type="radio" name="term" value="${m}" ${m === 36 ? 'checked' : ''}><span>${m} ay</span></label>`).join('')}</div></fieldset>
+      <fieldset class="field"><legend>Yıllık kilometre</legend><div class="seg">${[15000, 25000, 35000, 45000].map(k => `<label class="seg-opt"><input type="radio" name="km" value="${k}" ${k === 25000 ? 'checked' : ''}><span>${num(k)} km</span></label>`).join('')}</div></fieldset>
+      ${T.field('who', 'Kim için', { opts: [['bireysel', 'Bireysel'], ['sirket', 'Şirket (fatura kesilir)']] })}
+      <div id="lt-out"></div><button class="btn btn-accent btn-lg">${ic('doc')} Teklif iste</button><p class="tiny muted">Aylık ücret, araç fiyatı, süre ve kilometreye göre yapılmış bir tahmindir. Kesin teklif kiralama şirketinden gelir.</p></form>
+      <aside class="card pad-lg"><div class="car-media" id="lt-ph"></div><h3 class="mt" id="lt-name"></h3><h4>Aylık ücrete dahil</h4><ul class="rent-incl">${['Periyodik bakım ve onarım', 'Kasko ve trafik sigortası', 'MTV ve muayene', 'Yaz ve kış lastiği', '7/24 yol yardımı', 'Arızada yedek araç'].map(x => `<li>${ic('checkc')} ${x}</li>`).join('')}</ul><p class="small muted">Şirketler için kiralama bedeli gider olarak yazılabilir. Çok araçlı kullanım için <a class="link" href="filo.html">filo yönetimine</a> bak.</p></aside></div>`;
+    const f = $('#lt');
+    const calc = () => { const v = formData(f); const c = T.car(v.car); const term = +v.term, km = +v.km;
+      const res = Math.max(0.3, ({ 12: .8, 24: .68, 36: .58, 48: .5 })[term] - Math.max(0, (km - 15000) / 10000) * 0.03 * term / 12);
+      const dep = c.price * (1 - res) / term, fin = c.price * (1 + res) / 2 * 0.028, svc = c.price * 0.0028 + 2500;
+      const m = Math.round((dep + fin + svc) / 100) * 100; return { v, c, term, km, m, net: v.who === 'sirket' ? Math.round(m / 1.2 / 100) * 100 : null }; };
+    const show = () => { const r = calc(); $('#lt-ph').innerHTML = T.img(r.c, 960); $('#lt-name').textContent = T.carName(r.c) + ' · ' + r.c.year; T.hydratePhotos?.();
+      $('#lt-out').innerHTML = `<div class="result"><div class="row between"><span>Tahmini aylık ücret</span><span class="big" style="font-size:32px;margin:0">${tl(r.m)}</span></div><dl class="mt"><dt>${r.term} ay toplam</dt><dd>${tl(r.m * r.term)}</dd><dt>Toplam kilometre hakkı</dt><dd>${num(r.km * r.term / 12)} km</dd>${r.net ? `<dt>KDV hariç</dt><dd>${tl(r.net)} /ay</dd>` : ''}<dt>Aşım ücreti</dt><dd>km başına ${tl(4)}</dd></dl></div>`; };
+    f.addEventListener('change', show); show();
+    f.onsubmit = async e => { e.preventDefault(); const r = calc(); if (!await T.requireAuth('Teklif istemek için giriş yapmalısın.')) return;
+      await T.book('kiralama', `Uzun dönem kiralama teklifi · ${T.carName(r.c)}`, `${r.term} ay · ${num(r.km)} km/yıl · ${r.v.who === 'sirket' ? 'Şirket' : 'Bireysel'} · tahmini ${tl(r.m)}/ay`, { status: 'beklemede' });
+      T.toast('Teklif isteğin alındı. Kiralama şirketlerinden gelen teklifler Hesabım’da görünecek.', { href: 'hesap.html#islemler' }); };
+  }
+
+  /* ---------- Aracını kirala ---------- */
+  function share() {
+    const mine = T.Auth.user() ? (T.API.mine?.('garage') || []) : [];
+    const head = `<div class="rent-share-hero card pad-lg"><div><h2 style="margin:0">Aracın park yerinde beklerken kazansın</h2><p class="muted">Kullanmadığın günlerde aracını doğrulanmış sürücülere kirala. Taşıtım rezervasyonu, ödemeyi ve sigortayı yönetir; sen anahtarı teslim edersin.</p></div><ol class="rent-steps">${['Garajındaki aracı seç, müsait günlerini belirle', 'Kimliği ve ehliyeti doğrulanmış sürücü rezervasyon yapar', 'Kiralama boyunca araç sigorta ile korunur', 'Kazancın teslimden sonra hesabına geçer'].map(x => `<li>${x}</li>`).join('')}</ol></div>`;
+    const soon = T.note('Bu hizmet sigorta ortağıyla birlikte başlayacak. Şu an <b>ön başvuru</b> alıyoruz; başvuru ücretsizdir, sözleşme ya da ödeme içermez. Hizmet açıldığında sana haber veririz.');
+    if (!T.Auth.user() || !mine.length) { body.innerHTML = head + soon + `<div class="card pad-lg mt">${T.empty('car', T.Auth.user() ? 'Garajında araç yok' : 'Önce giriş yap', T.Auth.user() ? 'Kiraya vermek istediğin aracı önce garajına ekle; bilgileri oradan alırız.' : 'Aracını kiraya vermek için giriş yapıp aracını garajına eklemelisin.', T.Auth.user() ? '<a class="btn btn-primary" href="garaj.html">Garajıma araç ekle</a>' : '<button type="button" class="btn btn-primary" id="sh-login">Giriş yap</button>')}</div>`;
+      $('#sh-login') && ($('#sh-login').onclick = async () => { if (await T.requireAuth('Aracını kiraya vermek için giriş yap.')) share(); }); return; }
+    body.innerHTML = head + soon + `<div class="rent-lt mt"><form id="sh" class="card pad-lg stack"><div class="field"><label for="sh-v">Araç</label><select id="sh-v" name="v">${mine.map(v => `<option value="${esc(v.id)}">${esc(vName(v))} · ${esc(v.brand)} ${esc(v.model)} ${v.year || ''}</option>`).join('')}</select></div>
+      <fieldset class="field"><legend>Müsait günler</legend><div class="rent-days">${['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map((d, i) => `<label class="seg-opt"><input type="checkbox" name="d${i}" value="1" ${i >= 5 ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div></fieldset>
+      ${T.field('fill', 'Ayda ne kadarı dolar', { opts: [['0.4', 'Az (%40)'], ['0.6', 'Orta (%60)'], ['0.8', 'Yoğun (%80)']], val: '0.6', hint: 'Yeni ilanlarda doluluk genelde düşük başlar' })}
+      ${T.field('hand', 'Teslim şekli', { opts: ['Elden teslim', 'Sürücü aracı benden alır, benim adresime bırakır'] })}
+      <label class="check"><input type="checkbox" name="ok" required> <span>Aracımın kaskosu var ve kiralama süresince kullanmayacağım.</span></label>
+      <button class="btn btn-accent btn-lg">${ic('check')} Ön başvuru yap</button></form><aside class="card pad-lg" id="sh-out"></aside></div>`;
+    const f = $('#sh');
+    const calc = () => { const v = formData(f); const car = mine.find(x => String(x.id) === v.v) || mine[0]; const est = T.estimate({ brand: car.brand, model: car.model, year: car.year || 2018, km: car.km || 80000, fuel: car.fuel, gear: car.gear });
+      const day = Math.max(900, r50(est.mid * 0.001)); const dpw = [0, 1, 2, 3, 4, 5, 6].filter(i => v['d' + i]).length; const daysM = Math.round(dpw * 4.3 * +v.fill);
+      const gross = day * daysM, fee = Math.round(gross * 0.2), net = gross - fee; const age = new Date().getFullYear() - (+car.year || 2018);
+      return { car, est, day, dpw, daysM, gross, fee, net, okAge: age <= 10, okKm: (+car.km || 0) <= 200000 }; };
+    const show = () => { const r = calc(); $('#sh-out').innerHTML = `<h3 style="margin-top:0">${esc(r.car.brand)} ${esc(r.car.model)} ${r.car.year || ''}</h3><p class="small muted">Tahmini değer ${tl(r.est.mid)} · önerilen günlük ücret ${tl(r.day)}</p>
+      <div class="result"><div class="row between"><span>Tahmini aylık kazanç</span><span class="big" style="font-size:32px;margin:0">${tl(r.net)}</span></div><dl class="mt"><dt>Ayda kiralanan gün</dt><dd>${r.daysM} gün</dd><dt>Kira geliri</dt><dd>${tl(r.gross)}</dd><dt>Taşıtım ve sigorta payı (%20)</dt><dd>−${tl(r.fee)}</dd><dt>Yıllık</dt><dd>${tl(r.net * 12)}</dd></dl></div>
+      <ul class="rent-incl mt">${[[r.okAge, 'Araç 10 yaşından genç'], [r.okKm, '200.000 km altında'], [true, 'Kasko beyanı (başvuruda onaylarsın)']].map(([ok, t]) => `<li class="${ok ? '' : 'no'}">${ic(ok ? 'checkc' : 'alert')} ${t}</li>`).join('')}</ul>
+      ${r.okAge && r.okKm ? '' : T.note('Bu araç şu an kiralama koşullarını karşılamıyor; yine de ön başvuru yapabilirsin.', true)}<p class="tiny muted">Kazanç bir tahmindir; gelir vergisi yükümlülüğün olabilir. Kesin koşullar hizmet açıldığında sözleşmede yer alır.</p>`; };
+    f.addEventListener('change', show); show();
+    f.onsubmit = async e => { e.preventDefault(); if (!T.validate(f)) return; const r = calc(); if (!r.dpw) return T.toast('En az bir müsait gün seç.', { err: true });
+      await T.book('kiralama', `Aracını kirala ön başvurusu · ${vName(r.car)}`, `Haftada ${r.dpw} gün · tahmini ${tl(r.net)}/ay`, { status: 'beklemede' });
+      $('#sh-out').innerHTML = T.successBox('Ön başvurun alındı', [['Araç', `${r.car.brand} ${r.car.model}`], ['Müsaitlik', `Haftada ${r.dpw} gün`], ['Tahmini kazanç', tl(r.net) + ' /ay']], '<a class="btn btn-light btn-sm" href="hesap.html#islemler">Başvurularım</a>') + '<p class="small muted mt">Hizmet senin şehrinde açıldığında bildirim ve e-posta ile haber vereceğiz.</p>'; };
+  }
+  go(mode);
 };
 
 /* ========================== ABONELİK ========================== */
