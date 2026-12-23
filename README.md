@@ -225,3 +225,8 @@ manifest.webmanifest, sw.js                PWA ve çevrimdışı önbellek
 - **Türkiye'ye özel kayıtlar:** TRAMER, e-Devlet ve TÜVTÜRK açık API sunmaz. İlgili sayfalarda resmî kanallara bağlantı verilir.
 - **Yakıt fiyatları ve indirimleri:** Akaryakıt pompa fiyatları için açık bir API yoktur, kullanıcı fiyatı kendisi girer. Yakıt indirimleri bir akaryakıt markasıyla anlaşma gerektirir; kampanya altyapısı (`campaigns`) hazırdır.
 - **Ödeme:** Hiçbir yerde kart bilgisi alınmaz.
+
+## V26.5
+- Ana sayfada "Kaldığın yerden devam et": son bakılan ilanlar, son aramalar ve 45 gün içindeki muayene/sigorta/kasko/bakım tarihleri.
+- Arama paleti (/ veya Ctrl+K) boşken son aramalar, son bakılanlar ve hızlı işlemler.
+- garaj.html?kayit=1 araç günlüğü formunu doğrudan açar.

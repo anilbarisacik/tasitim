@@ -298,6 +298,13 @@ T.palette = (initial = '') => {
     const arts = T.ARTICLES.filter(a => m(a.title + ' ' + a.cat + ' ' + a.summary)).slice(0, 4);
     const pages = [['hesap.html', 'Hesabım'], ['karsilastir.html', 'Araç karşılaştırma'], ['sss.html', 'Sıkça sorulan sorular'], ['iletisim.html', 'İletişim'], ['hakkimizda.html', 'Hakkımızda'], ['yasal.html', 'Gizlilik ve kullanım koşulları']].filter(p => q && m(p[1]));
     let html = '';
+    if (!q) {
+      const hist = T.Store.get('searches', []).slice(0, 4);
+      if (hist.length) html += '<h6>Son aramaların</h6>' + hist.map(h => `<a href="araclar.html?q=${encodeURIComponent(h)}" role="option" data-sq="${esc(h)}"><span class="svc-ico">${ic('search')}</span><span><b>${esc(h)}</b></span></a>`).join('');
+      const rec = T.Store.get('recent', []).map(T.car).filter(Boolean).slice(0, 3);
+      if (rec.length) html += '<h6>Son baktıkların</h6>' + rec.map(c => `<a href="${T.carHref(c)}" role="option"><span class="pal-thumb">${T.img(c, 320)}</span><span><b>${esc(T.carName(c))}</b><small>${c.year} · ${num(c.km)} km · ${tl(c.price)}</small></span></a>`).join('');
+      html += '<h6>Hızlı işlemler</h6>' + [['garaj.html', 'car', 'Plakamı garajıma ekle'], ['garaj.html?kayit=1', 'fuel', 'Yakıt veya servis kaydı gir'], ['degerleme.html', 'tag', 'Aracımın değerini öğren'], ['finansman.html', 'wallet', 'Kredi taksiti hesapla'], ['sifir.html', 'coins', 'Sıfır araç fiyatları']].map(([h, i, t]) => `<a href="${h}" role="option"><span class="svc-ico" style="--c:#1E6FB8">${ic(i)}</span><span><b>${t}</b></span></a>`).join('');
+    }
     if (svc.length) html += '<h6>Hizmetler</h6>' + svc.map(s => `<a href="${s[0]}.html" role="option"><span class="svc-ico" style="--c:${s[4]}">${ic(s[3])}</span><span><b>${s[1]}</b><small>${s[2]}</small></span></a>`).join('');
     if (cars.length) html += '<h6>Araçlar</h6>' + cars.map(c => `<a href="${T.carHref(c)}" role="option"><span class="pal-thumb">${T.img(c, 320)}</span><span><b>${esc(T.carName(c))} ${esc(c.trim || '')}</b><small>${c.year} · ${num(c.km)} km · ${tl(c.price)}</small></span></a>`).join('');
     if (arts.length) html += '<h6>Rehber</h6>' + arts.map(a => `<a href="haberler.html?yazi=${a.id}" role="option"><span class="svc-ico" style="--c:#1E6FB8">${ic('news')}</span><span><b>${esc(a.title)}</b><small>${esc(a.cat)} · ${a.min} dk</small></span></a>`).join('');
@@ -308,6 +315,9 @@ T.palette = (initial = '') => {
   };
   const mark = () => { const a = $$('a', list); a.forEach((x, i) => x.setAttribute('aria-selected', i === sel)); a[sel]?.scrollIntoView({ block: 'nearest' }); };
   inp.addEventListener('input', run);
+  const saveQ = () => { const v = inp.value.trim(); if (v.length < 2) return; T.Store.set('searches', [v, ...T.Store.get('searches', []).filter(x => x.toLocaleLowerCase('tr') !== v.toLocaleLowerCase('tr'))].slice(0, 8)); };
+  list.addEventListener('click', e => { if (e.target.closest('a')) saveQ(); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') saveQ(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); d.close(); return; } const a = $$('a', list); if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, a.length - 1); mark(); e.preventDefault(); } if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); mark(); e.preventDefault(); } if (e.key === 'Enter' && a[sel]) { location.href = a[sel].getAttribute('href'); } });
   run(); setTimeout(() => inp.focus(), 20);
 };

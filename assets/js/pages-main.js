@@ -567,3 +567,38 @@ T.pages['404'] = () => simple('Sayfa bulunamadı', 'Aradığın sayfa taşınmı
     draw();
   };
 })();
+
+/* V26.5 · Kullanışlılık: son bakılanlar, kaldığın yerden devam */
+(() => {
+  const arac = T.pages.arac;
+  T.pages.arac = () => {
+    arac();
+    const id = document.body.dataset.id || qs('id'); const c = T.car(id); if (!c) return;
+    T.Store.set('recent', [c.id, ...T.Store.get('recent', []).filter(x => x !== c.id)].slice(0, 12));
+  };
+  const days = d => Math.ceil((new Date(d) - Date.now()) / 864e5);
+  T.continueStrip = () => {
+    const rec = T.Store.get('recent', []).map(T.car).filter(Boolean).slice(0, 8);
+    const due = [];
+    T.Store.list('garage').forEach(v => [['muayene', 'Muayene'], ['sigorta', 'Trafik sigortası'], ['kasko', 'Kasko'], ['bakim', 'Bakım']].forEach(([k, n]) => {
+      if (!v[k]) return; const d = days(v[k]); if (d <= 45) due.push({ v, n, d, href: k === 'bakim' ? 'servis.html' : k === 'muayene' ? 'garaj.html' : 'sigorta.html' });
+    }));
+    due.sort((a, b) => a.d - b.d);
+    const searches = T.Store.get('searches', []).slice(0, 5);
+    if (!rec.length && !due.length && !searches.length) return '';
+    return `<section class="s14 cont26"><div class="wrap">
+      <div class="head14"><div><h2>Kaldığın yerden devam et</h2><p class="lead14">Son baktıkların ve yaklaşan işlerin.</p></div>${rec.length ? '<button class="btn btn-ghost btn-sm" data-clr-recent>Geçmişi temizle</button>' : ''}</div>
+      ${due.length ? `<div class="cont-due">${due.slice(0, 4).map(x => `<a class="cont-task" href="${x.href}"><span class="cont-ic ${x.d < 0 ? 'late' : x.d <= 14 ? 'soon' : ''}">${ic('calendar')}</span><span><b>${x.n}</b><small>${esc(x.v.plate || x.v.brand + ' ' + x.v.model)} · ${x.d < 0 ? Math.abs(x.d) + ' gün gecikti' : x.d === 0 ? 'bugün' : x.d + ' gün kaldı'}</small></span>${ic('right')}</a>`).join('')}</div>` : ''}
+      ${searches.length ? `<div class="cont-q">${searches.map(q => `<a class="chip" href="araclar.html?q=${encodeURIComponent(q)}">${ic('search')}${esc(q)}</a>`).join('')}</div>` : ''}
+      ${rec.length ? `<div class="cont-rail">${rec.map(c => `<a class="cont-car" href="${T.carHref(c)}"><span class="cont-img">${T.img(c, 480)}</span><b>${esc(T.carName(c))}</b><small>${c.year} · ${num(c.km)} km · ${esc(c.city || '')}</small><strong>${tl(c.price)}</strong></a>`).join('')}</div>` : ''}
+    </div></section>`;
+  };
+  const index = T.pages.index;
+  T.pages.index = () => {
+    index();
+    const html = T.continueStrip(); const anchor = $('.v25-search'); if (!html || !anchor) return;
+    anchor.insertAdjacentHTML('afterend', html); T.hydratePhotos?.();
+    $('[data-clr-recent]')?.addEventListener('click', () => { T.Store.set('recent', []); T.Store.set('searches', []); $('.cont26').style.display = 'none'; T.toast('Geçmiş temizlendi'); });
+  };
+})();
+(() => { const a = T.pages.araclar; if (!a) return; T.pages.araclar = () => { a(); const v = (qs('q') || '').trim(); if (v.length >= 2) T.Store.set('searches', [v, ...T.Store.get('searches', []).filter(x => x.toLocaleLowerCase('tr') !== v.toLocaleLowerCase('tr'))].slice(0, 8)); }; })();

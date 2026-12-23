@@ -276,7 +276,7 @@ P.garaj = () => {
       $$('[data-dfuel]').forEach(b => b.onclick = () => { T.Store.remove('fuellog', b.dataset.dfuel); draw(); });
       $$('[data-ddoc]').forEach(b => b.onclick = async () => { if (await T.confirm('Belgeyi sil', 'Bu belge silinecek.', 'Sil', true)) { T.Store.remove('docs', b.dataset.ddoc); draw(); } });
     };
-    $('#gt').onclick = e => { const b = e.target.closest('[data-gt]'); if (b) tab(b.dataset.gt); }; tab('log');
+    $('#gt').onclick = e => { const b = e.target.closest('[data-gt]'); if (b) tab(b.dataset.gt); }; tab('log'); if (new URLSearchParams(location.search).get('kayit') && !window.__kayitOpened) { window.__kayitOpened = 1; setTimeout(() => vlogForm(v, 'yakit', draw), 50); }
     $$('[data-sel]').forEach(b => b.onclick = () => { T.Store.set('garageSel', b.dataset.sel); draw(); });
     $('#addv').onclick = () => openForm();
     $('#ob-x') && ($('#ob-x').onclick = () => { T.Store.set('obDone', 1); draw(); });
