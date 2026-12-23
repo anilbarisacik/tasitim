@@ -152,7 +152,7 @@ P.pasaport = async () => {
     const row = r => { const t = VT[r[1]] || VT.diger; return `<li class="vl-item"><span class="vl-ico" style="--c:${t.c}">${ic(t.ic)}</span><div class="vl-main"><b>${esc(r[2] || t.n)}</b><span class="vl-place">${esc(r[3] || '—')}</span><small class="muted">${fdate(r[0])}${r[4] ? ' · ' + num(r[4]) + ' km' : ''}${r[6] ? ' · ' + esc(r[6]) : ''}</small></div><div class="vl-amt">${r[5] ? `<b>${tl(r[5])}</b>` : ''}</div></li>`; };
     document.title = `${c.b} ${c.m} ${c.y} · Araç Pasaportu | Taşıtım`;
     $('#ps').innerHTML = `<article class="pp">
-      <header class="pp-head card pad-lg"><div class="pp-ph car-media">${T.imgQ(`${c.b}|${c.m}`, 960, 'alt=""')}</div>
+      <header class="pp-head card pad-lg"><div class="pp-ph car-media">${(() => { const cat = T.CARS.find(x => !x.gen && x.brand === c.b && x.model === c.m && x.imageCredit); return cat ? T.img(cat, 960) : T.imgQ(`${c.b}|${c.m}`, 960, 'alt=""'); })()}</div>
         <div class="pp-id"><small class="muted">Araç Pasaportu · ${fdate(d.at)} tarihinde oluşturuldu</small><h2>${esc(c.b)} ${esc(c.m)} <span class="muted">${c.y}</span></h2>
           <p>${num(c.km)} km · ${esc(c.f)} · ${esc(c.g)}${c.c ? ' · ' + esc(c.c) : ''}</p>${c.p ? T.plateTag(c.p) : ''}
           <div class="pp-stats">${[['Kayıt', num(L.length + (d.fuel ? d.fuel.n : 0))], ['Kayıt süresi', yrs ? String(yrs).replace('.', ',') + ' yıl' : '—'], ['Son servis', lastSvc ? (lastSvc[4] ? num(lastSvc[4]) + ' km' : fdate(lastSvc[0])) : '—'], ['Ortalama tüketim', d.cons ? String(d.cons).replace('.', ',') + (c.f === 'Elektrik' ? ' kWh' : ' L') + '/100 km' : '—']].map(([k, x]) => `<div><small>${k}</small><b>${x}</b></div>`).join('')}</div></div></header>
