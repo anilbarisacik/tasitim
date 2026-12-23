@@ -336,8 +336,38 @@ P.sarj = () => {
 /* ========================== OTOPARK ========================== */
 P.otopark = () => {
   T.shell('otopark', `<div class="grid g2" style="align-items:start"><div class="card"><h3>Aracımı nereye park ettim?</h3><p class="small mt">Park ettiğin yeri kaydet; dönüşte tek dokunuşla yol tarifi al.</p><div id="pk" class="mt"></div></div>
-    <div class="card"><h3>Ücret hesapla</h3><form id="pf" class="form-grid mt">${T.field('hours', 'Süre (saat)', { type: 'number', val: 3, attrs: 'min="0.5" max="72" step="0.5"' })}${T.field('first', 'İlk saat (₺)', { type: 'number', val: 80, attrs: 'min="0"' })}${T.field('next', 'Sonraki saatler (₺/sa)', { type: 'number', val: 40, attrs: 'min="0"' })}${T.field('day', 'Günlük tavan (₺)', { type: 'number', val: 350, attrs: 'min="0"', req: false })}</form><div id="po" class="mt"></div></div></div><div id="pm"></div>`);
-  const drawPk = () => { const p = T.Store.get('parked'); $('#pk').innerHTML = p ? `<div class="note">${ic('pin')}<span><b>${esc(p.label)}</b><br>${ago(p.at)} kaydedildi${p.note ? ' · ' + esc(p.note) : ''}</span></div><div class="row mt"><a class="btn btn-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking">${ic('route')} Araca yürü</a><button class="btn btn-outline" id="unp">Aracımı aldım</button></div>`
+    <div class="card"><h3>Ücret hesapla</h3><form id="pf" class="form-grid mt">${T.field('hours', 'Süre (saat)', { type: 'number', val: 3, attrs: 'min="0.5" max="72" step="0.5"' })}${T.field('first', 'İlk saat (₺)', { type: 'number', val: 80, attrs: 'min="0"' })}${T.field('next', 'Sonraki saatler (₺/sa)', { type: 'number', val: 40, attrs: 'min="0"' })}${T.field('day', 'Günlük tavan (₺)', { type: 'number', val: 350, attrs: 'min="0"', req: false })}</form><div id="po" class="mt"></div></div></div>
+    <section class="izp card"><div class="izp-h"><div><h2>İzmir’de anlık boş yer</h2><p class="small muted">Sensörlü İzmir Büyükşehir otoparklarındaki boş yer sayısı, belediyenin açık verisinden canlı olarak gelir.</p></div><button type="button" class="btn btn-outline btn-sm" id="izp-r" hidden>Yenile</button></div><div id="izp" aria-live="polite"></div><p class="tiny muted">Veri: <a class="link" href="https://acikveri.bizizmir.com/tr/dataset/otopark-doluluk-ve-lokasyon-bilgileri" target="_blank" rel="noopener">İzmir Büyükşehir Belediyesi Açık Veri Portalı</a>, CC BY 4.0. Belediye sunucusu bazen yavaş yanıt verir.</p></section>
+    <h2 class="mt">Yakınındaki otoparklar</h2><div id="pm"></div>`);
+  const izBox = $('#izp'), izBtn = $('#izp-r');
+  const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const izLoad = async (force = false) => {
+    izBtn.hidden = true;
+    let data = null, at = null;
+    try { const c = JSON.parse(sessionStorage.getItem('tasitim:izpark') || 'null'); if (!force && c && Date.now() - c.at < 120000) { data = c.data; at = c.at; } } catch (e) {}
+    if (!data) {
+      izBox.innerHTML = `<div class="izp-load"><span class="spin" aria-hidden="true"></span> İzmir otopark verisi yükleniyor…</div>`;
+      try { const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 35000);
+        const r = await fetch('https://openapi.izmir.bel.tr/api/ibb/izum/otoparklar', { signal: ctl.signal }); clearTimeout(tm);
+        if (!r.ok) throw new Error('HTTP ' + r.status); data = await r.json(); if (!Array.isArray(data)) throw new Error('beklenmeyen yanıt');
+        at = Date.now(); try { sessionStorage.setItem('tasitim:izpark', JSON.stringify({ at, data })); } catch (e) {}
+      } catch (e) { izBox.innerHTML = T.note('İzmir Büyükşehir’in otopark servisi şu an yanıt vermiyor. Birazdan yeniden dene.', true); izBtn.hidden = false; izBtn.textContent = 'Yeniden dene'; return; }
+    }
+    const day = DAYS[new Date().getDay()];
+    const lots = data.filter(x => x && x.name && x.occupancy && x.occupancy.total).map(x => { const fr = +x.occupancy.total.free || 0, oc = +x.occupancy.total.occupied || 0, tot = fr + oc; return { x, fr, tot, pct: tot ? Math.round(oc / tot * 100) : 0 }; }).sort((a, b) => b.fr - a.fr);
+    if (!lots.length) { izBox.innerHTML = T.note('Servis yanıt verdi ama şu an doluluk bilgisi olan otopark yok.'); izBtn.hidden = false; return; }
+    const nm = s => String(s).replace(/^\d+\s+/, '').replace('Merekezi', 'Merkezi');
+    izBox.innerHTML = `<div class="izp-grid">${lots.map(({ x, fr, tot, pct }) => { const open = x.status === 'Opened'; const hrs = x.nonstop ? '7/24 açık' : (x.openingHours && x.openingHours[day]) ? 'Bugün ' + x.openingHours[day] : '';
+      return `<article class="izp-lot"><div class="izp-top"><b>${esc(nm(x.name))}</b><span class="badge ${open ? (fr ? 'green' : 'red') : ''}">${open ? (fr ? 'Yer var' : 'Dolu') : 'Kapalı'}</span></div>
+        <div class="izp-num"><span>${fr}</span> boş yer <small class="muted">/ ${tot}</small></div><div class="izp-bar" role="img" aria-label="Doluluk yüzde ${pct}"><i style="width:${pct}%;background:${pct >= 90 ? 'var(--red)' : pct >= 70 ? '#D97706' : 'var(--green)'}"></i></div>
+        <p class="tiny muted">${[x.type === 'OnStreet' ? 'Yol kenarı' : x.accessories && x.accessories.covered ? 'Kapalı otopark' : 'Açık otopark', hrs, x.isPaid === false ? 'Ücretsiz' : 'Ücretli', x.accessibility && x.accessibility.disabled ? 'Engelli park yeri var' : ''].filter(Boolean).map(esc).join(' · ')}</p>
+        <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+x.lat},${+x.lng}">${ic('pin')} Yol tarifi</a></article>`; }).join('')}</div>
+      <p class="tiny muted">${new Date(at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} itibarıyla · ${lots.length} otopark</p>`;
+    izBtn.hidden = false; izBtn.textContent = 'Yenile';
+  };
+  izBtn.onclick = () => izLoad(true);
+  izLoad();
+  const drawPk = () => { const p = T.Store.get('parked'); $('#pk').innerHTML = p ? `<div class="note">${ic('pin')}<span><b>${esc(p.label)}</b><br>${ago(p.at)} kaydedildi${p.note ? ' · ' + esc(p.note) : ''}</span></div><div class="row mt"><a class="btn btn-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking">${ic('pin')} Araca yürü</a><button class="btn btn-outline" id="unp">Aracımı aldım</button></div>`
       : `<form id="pfm" class="row" style="align-items:end"><div class="field" style="flex:1"><label>Not (kat, sıra…)</label><input class="input" name="note" placeholder="Örn. B2 kat, 34 numara"></div><button class="btn btn-accent" style="height:48px">${ic('locate')} Konumu kaydet</button></form>`;
     $('#unp') && ($('#unp').onclick = () => { T.Store.set('parked', null); drawPk(); });
     $('#pfm') && ($('#pfm').onsubmit = async e => { e.preventDefault(); try { const [la, lo] = await T.ext.locate(); let label = `${la.toFixed(5)}, ${lo.toFixed(5)}`; try { label = (await T.ext.reverse(la, lo)).label; } catch {} T.Store.set('parked', { lat: la, lon: lo, label, note: e.target.note.value, at: new Date().toISOString() }); T.toast('Park yeri kaydedildi'); drawPk(); } catch (err) { T.toast(err.message, { err: true }); } }); };

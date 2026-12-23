@@ -2,6 +2,11 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V25.2: canlı otopark verisi
+
+- Otopark sayfasında İzmir Büyükşehir Belediyesi açık verisinden (openapi.izmir.bel.tr, CC BY 4.0) sensörlü otoparkların anlık boş yer sayısı, çalışma saatleri ve yol tarifi. Yanıt 2 dakika önbellekte tutulur; servis yanıt vermezse açıklama ve yeniden dene düğmesi çıkar.
+- İSPARK ve EPDK şarj servisleri denendi; tarayıcıdan erişilemediği için bağlanmadı.
+
 ## V25.1: kiralama
 
 - Günlük kiralama: şehir, tarih ve saat seçimi; sınıf ve otomatik vites süzgeci; katalogdan 40 araç; seçilen araç için ek hizmetler, genç sürücü ve tek yön ücreti, depozito ve anlık toplam; rezervasyon sonrası teslim kontrol listesi.
