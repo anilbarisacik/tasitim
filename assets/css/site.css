@@ -1752,3 +1752,4 @@ img.ok~.trp-ov{opacity:1}
 .nc-ref{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--surface-2,#F4F5F8);margin-top:8px}.nc-ref svg{width:18px;height:18px;flex:none;margin-top:2px}
 @media (max-width:900px){.nc-sum{grid-template-columns:1fr 1fr}.nc-f{grid-template-columns:1fr 1fr}.nc-f .field:first-child{grid-column:1/-1}}
 @media (max-width:480px){.nc-f{grid-template-columns:1fr}}
+@media (max-width:1260px){.nc-f{grid-template-columns:1fr 1fr}.nc-f .field:first-child{grid-column:1/-1}.nc-sum{grid-template-columns:1fr 1fr}}
