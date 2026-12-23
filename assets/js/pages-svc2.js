@@ -356,11 +356,12 @@ P.otopark = () => {
     const day = DAYS[new Date().getDay()];
     const lots = data.filter(x => x && x.name && x.occupancy && x.occupancy.total).map(x => { const fr = +x.occupancy.total.free || 0, oc = +x.occupancy.total.occupied || 0, tot = fr + oc; return { x, fr, tot, pct: tot ? Math.round(oc / tot * 100) : 0 }; }).sort((a, b) => b.fr - a.fr);
     if (!lots.length) { izBox.innerHTML = T.note('Servis yanıt verdi ama şu an doluluk bilgisi olan otopark yok.'); izBtn.hidden = false; return; }
-    const nm = s => String(s).replace(/^\d+\s+/, '').replace('Merekezi', 'Merkezi');
-    izBox.innerHTML = `<div class="izp-grid">${lots.map(({ x, fr, tot, pct }) => { const open = x.status === 'Opened'; const hrs = x.nonstop ? '7/24 açık' : (x.openingHours && x.openingHours[day]) ? 'Bugün ' + x.openingHours[day] : '';
-      return `<article class="izp-lot"><div class="izp-top"><b>${esc(nm(x.name))}</b><span class="badge ${open ? (fr ? 'green' : 'red') : ''}">${open ? (fr ? 'Yer var' : 'Dolu') : 'Kapalı'}</span></div>
+    const FIX = [[/Merekezi/g, 'Merkezi'], [/Sabanci/g, 'Sabancı'], [/Vasif Cinar/g, 'Vasıf Çınar']];
+    const nm = s => FIX.reduce((a, [r, t]) => a.replace(r, t), String(s).replace(/^\d+\s+/, ''));
+    izBox.innerHTML = `<div class="izp-grid">${lots.map(({ x, fr, tot, pct }) => { const open = x.status === 'Opened'; const low = fr <= Math.max(3, tot * 0.05); const hrs = x.nonstop ? '7/24 açık' : (x.openingHours && x.openingHours[day]) ? 'Bugün ' + x.openingHours[day] : '';
+      return `<article class="izp-lot"><div class="izp-top"><b>${esc(nm(x.name))}</b><span class="badge ${!open ? '' : !fr ? 'red' : low ? 'amber' : 'green'}">${!open ? 'Kapalı' : !fr ? 'Dolu' : low ? 'Az yer' : 'Yer var'}</span></div>
         <div class="izp-num"><span>${fr}</span> boş yer <small class="muted">/ ${tot}</small></div><div class="izp-bar" role="img" aria-label="Doluluk yüzde ${pct}"><i style="width:${pct}%;background:${pct >= 90 ? 'var(--red)' : pct >= 70 ? '#D97706' : 'var(--green)'}"></i></div>
-        <p class="tiny muted">${[x.type === 'OnStreet' ? 'Yol kenarı' : x.accessories && x.accessories.covered ? 'Kapalı otopark' : 'Açık otopark', hrs, x.isPaid === false ? 'Ücretsiz' : 'Ücretli', x.accessibility && x.accessibility.disabled ? 'Engelli park yeri var' : ''].filter(Boolean).map(esc).join(' · ')}</p>
+        <p class="tiny muted">${[x.type === 'OnStreet' ? 'Yol kenarı' : /katl[ıi]/i.test(x.name) ? 'Katlı otopark' : x.accessories && x.accessories.covered ? 'Kapalı otopark' : 'Otopark', hrs, x.isPaid === false ? 'Ücretsiz' : 'Ücretli', x.accessibility && x.accessibility.disabled ? 'Engelli park yeri var' : ''].filter(Boolean).map(esc).join(' · ')}</p>
         <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+x.lat},${+x.lng}">${ic('pin')} Yol tarifi</a></article>`; }).join('')}</div>
       <p class="tiny muted">${new Date(at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} itibarıyla · ${lots.length} otopark</p>`;
     izBtn.hidden = false; izBtn.textContent = 'Yenile';

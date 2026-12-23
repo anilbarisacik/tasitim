@@ -103,7 +103,7 @@ T.SERVICES = [
   ['kiralama','Araç Kiralama','Günlük, aylık ve uzun dönem kiralama','key','#0EA5E9','mobilite','Günlük kirala, aylık sabit ödemeyle araç kullan ya da kendi aracını kiraya ver.'],
   ['abonelik','Araç Aboneliği','Esnek aylık kullanım','repeat','#0EA5E9','mobilite','Sigorta, bakım ve vergi dahil tek aylık ödeme ile araç kullan.'],
   ['sarj','Şarj İstasyonları','Yakındaki şarj noktaları','bolt','#0EA5E9','mobilite','OpenStreetMap verisiyle gerçek şarj istasyonları ve şarj maliyeti.'],
-  ['otopark','Otopark','Park yeri bul','park','#0EA5E9','mobilite','Haritadaki gerçek otoparklar ve süreye göre ücret hesaplama.'],
+  ['otopark','Otopark','Park yeri bul','park','#0EA5E9','mobilite','İzmir’de anlık boş yer, haritada yakınındaki otoparklar ve süreye göre ücret hesaplama.'],
   ['yakit','Yakıt','Yolculuk maliyetini hesapla','fuel','#0EA5E9','mobilite','Şehirler arası gerçek mesafe, yakıt gideri ve tüketim günlüğü.'],
   ['pro','Taşıtım Pro','Galeri stok yönetimi','store','#7C4DFF','kurumsal','Galeriler için stok, fiyat, durum ve performans paneli.'],
   ['filo','Filo Yönetimi','Şirket araçlarını yönet','layers','#7C4DFF','kurumsal','Sürücü, kilometre, bakım ve maliyet takibi tek ekranda.'],
