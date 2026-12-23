@@ -440,11 +440,12 @@ T.cookie = (force = false) => {
 T.setTheme = t => { document.documentElement.dataset.theme = t; T.Store.set('theme', t); T.renderHeader(); };
 
 /* ---------- garaj hatırlatmaları ---------- */
+T.sysNotify = (title, body) => { try { if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return; const opt = { body, icon: 'assets/img/icon-192.png', badge: 'assets/img/icon-64.png', tag: title }; if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, opt)).catch(() => new Notification(title, opt)); else new Notification(title, opt); } catch (e) {} };
 T.checkReminders = () => {
   const sent = T.Store.get('remSent', {}); let changed = false;
   T.Store.list('garage').forEach(v => [['muayene', 'Muayene'], ['sigorta', 'Trafik sigortası'], ['kasko', 'Kasko'], ['bakim', 'Periyodik bakım']].forEach(([k, n]) => {
     if (!v[k]) return; const days = Math.ceil((new Date(v[k]) - Date.now()) / 864e5); const key = v.id + k + v[k];
-    if (days <= 30 && !sent[key]) { T.notify(`${n} yaklaşıyor`, `${v.plate || v.name}: ${days < 0 ? Math.abs(days) + ' gün gecikti' : days === 0 ? 'bugün' : days + ' gün kaldı'} (${fdate(v[k])})`, 'garaj.html'); sent[key] = 1; changed = true; }
+    if (days <= 30 && !sent[key]) { const tt = `${n} yaklaşıyor`, bb = `${v.plate || v.name || v.brand + ' ' + v.model}: ${days < 0 ? Math.abs(days) + ' gün gecikti' : days === 0 ? 'bugün' : days + ' gün kaldı'} (${fdate(v[k])})`; T.notify(tt, bb, 'garaj.html'); T.sysNotify(tt, bb); sent[key] = 1; changed = true; }
   }));
   if (changed) T.Store.set('remSent', sent);
 };

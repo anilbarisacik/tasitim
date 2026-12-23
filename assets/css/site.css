@@ -1725,3 +1725,17 @@ img.ok~.trp-ov{opacity:1}
 .vl-sum + h4,.card h4.mt{display:flex;gap:8px;align-items:center}.card h4 svg{width:18px;height:18px}
 @media (max-width:760px){.vl-types{grid-template-columns:repeat(3,1fr)}.vl-sum{grid-template-columns:1fr}.vl-item{grid-template-columns:38px 1fr}.vl-amt{grid-column:2;justify-content:space-between}}
 [data-theme="dark"] .vl-type span,[data-theme="dark"] .vl-ico{background:var(--card)}
+/* V26.3: araç pasaportu ve başlangıç rehberi */
+.pp-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:center}
+.pp-ph{aspect-ratio:16/10;border-radius:16px;overflow:hidden}.pp-ph img{width:100%;height:100%;object-fit:cover}
+.pp-id h2{margin:4px 0 6px;font-size:30px}.pp-id p{margin:0 0 10px}
+.pp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.pp-stats div{padding:12px;border-radius:12px;background:var(--surface-2,#F4F5F8)}.pp-stats small{display:block;font-size:12.5px;color:var(--muted)}.pp-stats b{font-size:17px}
+.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;align-items:start}.pp h3{display:flex;gap:8px;align-items:center;font-size:18px}.pp h3 svg{width:20px;height:20px}
+.pp-cta{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:16px;background:linear-gradient(135deg,#EEF0FF,#F5F3FF)}.pp-cta h3{margin:0 0 4px}.pp-cta p{margin:0}
+.ob{padding:18px 20px}.ob-h{display:flex;justify-content:space-between;gap:10px}.ob-h h3{margin:0}.ob-h p{margin:2px 0 0}
+.ob-bar{height:8px;border-radius:99px;background:var(--surface-2,#EEF0F4);overflow:hidden;margin:12px 0}.ob-bar i{display:block;height:100%;background:linear-gradient(90deg,#2B3CFF,#16A34A);border-radius:99px;transition:width .4s}
+.ob-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.ob-list li{display:flex;align-items:center;gap:10px;min-height:40px}.ob-list li span{flex:1;font-weight:600;font-size:14.5px}.ob-list li svg{width:20px;height:20px;color:var(--muted);flex:none}.ob-list li.ok span{color:var(--muted);text-decoration:line-through}.ob-list li.ok svg{color:var(--green)}
+@media (max-width:900px){.pp-head,.pp-grid{grid-template-columns:1fr}.pp-stats{grid-template-columns:1fr 1fr}.ob-list{grid-template-columns:1fr}}
+@media print{.no-print,header,footer,.help-dock,.side-nav,aside,.page-hero .crumbs{display:none!important}.pp-cta{display:none}}
+.gx-acts .btn{min-width:0;white-space:normal;line-height:1.25;text-align:left;height:auto;min-height:40px;padding-top:8px;padding-bottom:8px}
+.ob{margin-bottom:16px}

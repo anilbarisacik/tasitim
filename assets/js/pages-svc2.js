@@ -122,6 +122,101 @@ const vlogPlaces = (gp, v) => {
     ${Object.entries(by).map(([k, ps]) => `<h4 class="mt">${ic(VT[k].ic)} ${VT[k].n}</h4><div class="table-wrap"><table><thead><tr><th>${VT[k].placeL}</th><th class="num">Gidiş</th><th class="num">Toplam</th><th>Son gidiş</th><th></th></tr></thead><tbody>${Object.entries(ps).sort((a, b) => b[1].n - a[1].n).map(([n, p]) => `<tr><td><b>${esc(n)}</b></td><td class="num">${p.n}</td><td class="num">${tl(p.sum)}</td><td>${fdate(p.last)}</td><td>${p.lat ? `<a class="link small" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Yol tarifi</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`).join('')}`;
 };
 
+/* ========================== ARAÇ PASAPORTU ========================== */
+const b64u = {
+  enc: bytes => { let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec: str => { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); }
+};
+const zipStr = async str => { const data = new TextEncoder().encode(str); if (typeof CompressionStream === 'undefined') return 'r' + b64u.enc(data); const out = await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer(); return 'z' + b64u.enc(new Uint8Array(out)); };
+const unzipStr = async s => { const bytes = b64u.dec(s.slice(1)); if (s[0] === 'r') return new TextDecoder().decode(bytes); const out = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); return new TextDecoder().decode(out); };
+T.passportLink = async (v, { plate = false, money = false } = {}) => {
+  const L = vlogOf(v).filter(r => r.src !== 'booking' || r.amount);
+  const fuel = L.filter(r => r.type === 'yakit');
+  const data = { v: 1, at: todayISO(), car: { b: v.brand, m: v.model, y: v.year, km: v.km, f: v.fuel, g: v.gear, c: v.color || '', p: plate ? v.plate || '' : '', mu: v.muayene || '' },
+    log: L.filter(r => r.type !== 'yakit').slice(0, 120).map(r => [r.date, r.type, r.op || '', r.place || '', r.km || 0, money ? Math.round(r.amount) : 0, (r.info || '').slice(0, 80)]),
+    fuel: fuel.length ? { n: fuel.length, first: fuel[fuel.length - 1].date, last: fuel[0].date, places: [...new Set(fuel.map(r => r.place).filter(Boolean))].slice(0, 5) } : null,
+    cons: (() => { const f = T.API.mine('fuellog').filter(x => x.vehicleId === v.id && x.full).sort((a, b) => a.km - b.km); if (f.length < 2) return null; const all = T.API.mine('fuellog').filter(x => x.vehicleId === v.id); const lit = all.filter(x => x.km > f[0].km && x.km <= f[f.length - 1].km).reduce((s, x) => s + +x.liters, 0); const d = f[f.length - 1].km - f[0].km; return d > 0 ? +(lit / d * 100).toFixed(1) : null; })(),
+    km: (v.kmLog || []).slice(-24).map(x => [x.date, x.km]) };
+  return `${location.origin}${location.pathname.replace(/[^/]*$/, '')}pasaport.html#p=${await zipStr(JSON.stringify(data))}`;
+};
+P.pasaport = async () => {
+  const hash = new URLSearchParams(location.hash.slice(1)).get('p');
+  if (hash) {
+    const C = T.shell('pasaport', '<div id="ps"><p class="muted">Pasaport açılıyor…</p></div>', { title: 'Araç Pasaportu' });
+    let d; try { d = JSON.parse(await unzipStr(hash)); } catch (e) { $('#ps').innerHTML = T.empty('alert', 'Bağlantı açılamadı', 'Pasaport bağlantısı eksik kopyalanmış olabilir. Gönderen kişiden bağlantıyı yeniden iste.', '<a class="btn btn-primary" href="pasaport.html">Kendi pasaportunu oluştur</a>'); return; }
+    const c = d.car, L = d.log || [];
+    const byType = t => L.filter(r => r[1] === t);
+    const svc = byType('servis'), tyre = byType('lastik'), insp = byType('muayene');
+    const lastSvc = svc[0], lastInsp = insp[0];
+    const yrs = L.length ? Math.max(1, Math.round((new Date(L[0][0]) - new Date(L[L.length - 1][0])) / 3.15e10 * 10) / 10) : 0;
+    const row = r => { const t = VT[r[1]] || VT.diger; return `<li class="vl-item"><span class="vl-ico" style="--c:${t.c}">${ic(t.ic)}</span><div class="vl-main"><b>${esc(r[2] || t.n)}</b><span class="vl-place">${esc(r[3] || '—')}</span><small class="muted">${fdate(r[0])}${r[4] ? ' · ' + num(r[4]) + ' km' : ''}${r[6] ? ' · ' + esc(r[6]) : ''}</small></div><div class="vl-amt">${r[5] ? `<b>${tl(r[5])}</b>` : ''}</div></li>`; };
+    document.title = `${c.b} ${c.m} ${c.y} · Araç Pasaportu | Taşıtım`;
+    $('#ps').innerHTML = `<article class="pp">
+      <header class="pp-head card pad-lg"><div class="pp-ph car-media">${T.imgQ(`${c.b}|${c.m}`, 960, 'alt=""')}</div>
+        <div class="pp-id"><small class="muted">Araç Pasaportu · ${fdate(d.at)} tarihinde oluşturuldu</small><h2>${esc(c.b)} ${esc(c.m)} <span class="muted">${c.y}</span></h2>
+          <p>${num(c.km)} km · ${esc(c.f)} · ${esc(c.g)}${c.c ? ' · ' + esc(c.c) : ''}</p>${c.p ? T.plateTag(c.p) : ''}
+          <div class="pp-stats">${[['Kayıt', num(L.length + (d.fuel ? d.fuel.n : 0))], ['Kayıt süresi', yrs ? String(yrs).replace('.', ',') + ' yıl' : '—'], ['Son servis', lastSvc ? (lastSvc[4] ? num(lastSvc[4]) + ' km' : fdate(lastSvc[0])) : '—'], ['Ortalama tüketim', d.cons ? String(d.cons).replace('.', ',') + (c.f === 'Elektrik' ? ' kWh' : ' L') + '/100 km' : '—']].map(([k, x]) => `<div><small>${k}</small><b>${x}</b></div>`).join('')}</div></div></header>
+      <div class="pp-grid">
+        <section class="card"><h3>${ic('wrench')} Servis ve bakım</h3>${svc.length ? `<ol class="vl-list">${svc.map(row).join('')}</ol>` : '<p class="muted small">Kayıt yok.</p>'}</section>
+        <section class="card"><h3>${ic('gear')} Lastik</h3>${tyre.length ? `<ol class="vl-list">${tyre.map(row).join('')}</ol>` : '<p class="muted small">Kayıt yok.</p>'}
+          <h3 class="mt">${ic('shield')} Muayene</h3>${insp.length ? `<ol class="vl-list">${insp.map(row).join('')}</ol>` : `<p class="muted small">${c.mu ? 'Sonraki muayene: ' + fdate(c.mu) : 'Kayıt yok.'}</p>`}
+          ${d.fuel ? `<h3 class="mt">${ic('fuel')} Yakıt</h3><p class="small">${d.fuel.n} dolum kaydı (${fdate(d.fuel.first)} – ${fdate(d.fuel.last)})${d.fuel.places.length ? '<br><span class="muted">Sık kullanılan istasyonlar: ' + d.fuel.places.map(esc).join(', ') + '</span>' : ''}</p>` : ''}</section>
+      </div>
+      ${L.filter(r => !['servis', 'lastik', 'muayene'].includes(r[1])).length ? `<section class="card mt"><h3>Diğer kayıtlar</h3><ol class="vl-list">${L.filter(r => !['servis', 'lastik', 'muayene'].includes(r[1])).map(row).join('')}</ol></section>` : ''}
+      <p class="tiny muted mt">Bu pasaporttaki bilgiler araç sahibinin Taşıtım araç günlüğüne girdiği kayıtlardan oluşur; Taşıtım tarafından doğrulanmamıştır. Satın almadan önce bağımsız ekspertiz yaptırmanı öneririz.</p>
+      <div class="pp-cta card pad-lg"><div><h3>Kendi aracının pasaportunu tut</h3><p class="muted">Yakıtını, servisini, lastikçini tek yerde kaydet; satarken geçmişini tek bağlantıyla göster.</p></div><div class="row"><a class="btn btn-accent btn-lg" href="garaj.html?ekle=1">${ic('plus')} Aracını ücretsiz ekle</a><a class="btn btn-outline" href="ekspertiz.html">Ekspertiz randevusu</a></div></div>
+      <div class="row mt no-print"><button type="button" class="btn btn-ghost btn-sm" onclick="print()">${ic('download')} PDF olarak kaydet</button></div></article>`;
+    T.hydratePhotos?.();
+    return;
+  }
+  const C = T.shell('pasaport', '<div id="ps"></div>');
+  const draw = () => {
+    if (!T.Auth.user()) { $('#ps').innerHTML = T.empty('doc', 'Pasaport için aracını ekle', 'Araç günlüğüne girdiğin servis, lastik, muayene ve yakıt kayıtlarından tek bağlantılık bir geçmiş oluşturulur. Satarken alıcıya, bakımda ustana gönderirsin.', `<button type="button" class="btn btn-accent" id="ps-in">Giriş yap veya hesap aç</button>`); $('#ps-in').onclick = async () => { if (await T.requireAuth('Pasaport için giriş yap.')) draw(); }; return; }
+    const vs = T.API.mine('garage'); if (!vs.length) { $('#ps').innerHTML = T.empty('garage', 'Garajın boş', 'Önce aracını garajına ekle, birkaç kayıt gir; pasaportun hazır olsun.', '<a class="btn btn-accent" href="garaj.html?ekle=1">Araç ekle</a>'); return; }
+    const pre = qs('v');
+    $('#ps').innerHTML = `<div class="grid g2" style="align-items:start"><form class="card pad-lg stack" id="pf2"><h3 style="margin:0">Pasaport bağlantısı oluştur</h3>
+      ${T.field('v', 'Araç', { opts: vs.map(v => [v.id, `${v.plate ? v.plate + ' · ' : ''}${v.brand} ${v.model} ${v.year}`]), val: pre || T.Store.get('garageSel') || vs[0].id })}
+      <label class="check"><input type="checkbox" name="plate"> <span>Plakayı göster</span></label>
+      <label class="check"><input type="checkbox" name="money"> <span>Ödediğim tutarları göster</span></label>
+      <p class="small muted" id="pf2-c"></p>
+      <button class="btn btn-accent btn-lg">${ic('share')} Bağlantıyı oluştur</button></form>
+      <div class="card pad-lg" id="pf2-o"><h3 style="margin-top:0">Nasıl çalışır?</h3><ol class="rent-steps"><li>Araç günlüğüne servis, lastik, muayene ve yakıt kayıtlarını gir.</li><li>Burada bağlantıyı oluştur; plaka ve tutarları göstermek isteyip istemediğini seç.</li><li>Bağlantıyı alıcıya, ustana ya da sigortacına gönder. Açan kişi aracın geçmişini düzenli bir sayfada görür.</li></ol><p class="tiny muted">Bağlantı oluşturulduğu andaki kayıtları içerir; yeni kayıt girersen yeni bağlantı oluştur.</p></div></div>`;
+    const f = $('#pf2'); const cnt = () => { const v = vs.find(x => x.id === f.v.value); const n = vlogOf(v).length; $('#pf2-c').textContent = n ? `${n} kayıt pasaporta eklenecek.` : 'Bu aracın günlüğünde henüz kayıt yok; önce garajdan birkaç kayıt ekle.'; }; f.v.onchange = cnt; cnt();
+    f.onsubmit = async e => { e.preventDefault(); const v = vs.find(x => x.id === f.v.value); const url = await T.passportLink(v, { plate: f.plate.checked, money: f.money.checked });
+      const msg = `${v.brand} ${v.model} ${v.year} aracımın bakım ve servis geçmişi: ${url}`;
+      $('#pf2-o').innerHTML = `<h3 style="margin-top:0">Bağlantın hazır</h3><div class="field"><label for="pf2-url">Pasaport bağlantısı</label><input class="input" id="pf2-url" readonly value="${esc(url)}"></div>
+        <div class="row mt"><button type="button" class="btn btn-primary" id="pf2-copy">${ic('doc')} Kopyala</button><a class="btn btn-outline" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp ile gönder</a>${navigator.share ? `<button type="button" class="btn btn-outline" id="pf2-share">${ic('share')} Paylaş</button>` : ''}<a class="btn btn-ghost" href="${esc(url)}" target="_blank" rel="noopener">Önizle</a></div>`;
+      $('#pf2-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); T.toast('Bağlantı kopyalandı'); } catch (er) { $('#pf2-url').select(); T.toast('Bağlantıyı seçip kopyala'); } };
+      $('#pf2-share') && ($('#pf2-share').onclick = () => navigator.share({ title: 'Araç Pasaportu', text: msg, url }).catch(() => {}));
+      T.Store.set('passMade', 1); T.addPoints(25, 'Araç pasaportu'); };
+  };
+  draw();
+};
+addEventListener('hashchange', () => { if (T.page === 'pasaport') location.reload(); });
+
+/* ========================== BAŞLANGIÇ REHBERİ ========================== */
+const onboardCard = (v, draw) => {
+  if (T.Store.get('obDone')) return '';
+  const steps = [
+    ['Aracını ekle', true, null],
+    ['Muayene ve sigorta tarihlerini gir', !!(v.muayene || v.sigorta || v.kasko), 'edit'],
+    ['Günlüğe ilk kaydını ekle', vlogOf(v).length > 0, 'log'],
+    ['Ruhsat ya da poliçe fotoğrafı ekle', T.API.mine('docs').some(d => d.vehicleId === v.id), 'doc'],
+    ['Hatırlatma bildirimlerini aç', typeof Notification !== 'undefined' && Notification.permission === 'granted', 'notif'],
+    ['Araç pasaportunu oluştur', !!T.Store.get('passMade'), 'pass']
+  ];
+  const done = steps.filter(s => s[1]).length; if (done === steps.length) return '';
+  return `<div class="card ob mt"><div class="ob-h"><div><h3>Garajını tamamla</h3><p class="small muted">${done}/${steps.length} adım · her adım aracının takibini güçlendirir</p></div><button type="button" class="icon-btn" id="ob-x" aria-label="Rehberi gizle">${ic('x')}</button></div>
+    <div class="ob-bar" role="progressbar" aria-valuenow="${Math.round(done / steps.length * 100)}" aria-valuemin="0" aria-valuemax="100" aria-label="Garaj tamamlanma"><i style="width:${done / steps.length * 100}%"></i></div>
+    <ol class="ob-list">${steps.map(([t, ok, a]) => `<li class="${ok ? 'ok' : ''}">${ic(ok ? 'checkc' : 'right')}<span>${t}</span>${!ok && a ? `<button type="button" class="btn btn-sm ${a === 'log' ? 'btn-accent' : 'btn-outline'}" data-ob="${a}">${{ edit: 'Tarihleri gir', log: 'Kayıt ekle', doc: 'Belge ekle', notif: 'Bildirimleri aç', pass: 'Oluştur' }[a]}</button>` : ''}</li>`).join('')}</ol></div>`;
+};
+T.enableNotifs = async () => {
+  if (typeof Notification === 'undefined') { T.toast('Bu tarayıcı bildirimleri desteklemiyor.', { err: true }); return false; }
+  const p = await Notification.requestPermission();
+  if (p === 'granted') { T.Store.set('remSent', {}); T.checkReminders(); T.toast('Bildirimler açık. Yaklaşan tarihler Taşıtım’ı açtığında bildirim olarak gelir.'); return true; }
+  T.toast('Bildirim izni verilmedi. Tarayıcı ayarlarından açabilirsin.', { err: true }); return false;
+};
+
 P.garaj = () => {
   const el = T.shell('garaj', '<div id="gx"></div>', { sub: 'Aracını bir kez kaydet; değerinden kredisine, muayeneden yakıt tüketimine kadar her şeyi buradan takip et.' });
   const vForm = (v = {}) => `<form class="stack" id="vf"><div class="form-grid three">
@@ -159,8 +254,9 @@ P.garaj = () => {
       <div class="card pad-lg mt"><div class="grid g2" style="align-items:center"><div class="car-media" style="border-radius:var(--radius);position:relative">${vImg(v, 1280, 'style="width:100%;height:100%;object-fit:cover"')}${v.plate ? `<div style="position:absolute;left:14px;bottom:14px">${T.plateTag(v.plate)}</div>` : ''}</div>
         <div class="stack"><div><span class="eyebrow">${esc(v.brand)}</span><h2 style="margin-top:2px">${esc(v.model)} <span class="muted" style="font-weight:600">${v.year}</span></h2><p>${num(v.km)} km · ${esc(v.fuel)} · ${esc(v.gear)}${v.color ? ' · ' + esc(v.color) : ''}${v.vin ? ` · <a class="link" href="arac-gecmisi.html?vin=${esc(v.vin)}">VIN sorgula</a>` : ''}</p></div>
           <div class="result" style="padding:18px"><span class="small" style="color:#c9d5e3">Tahmini güncel değer</span><span class="big" style="font-size:32px">${tl(est.low)} – ${tl(est.high)}</span>${v.purchasePrice ? `<p class="small">Alış fiyatına göre ${est.mid >= v.purchasePrice ? '▲' : '▼'} ${tl(Math.abs(est.mid - v.purchasePrice))}</p>` : ''}</div>
-          <div class="grid g3" style="gap:8px">${[['tag', 'Aracını sat', `arac-sat.html?brand=${encodeURIComponent(v.brand)}&model=${encodeURIComponent(v.model)}&year=${v.year}&km=${v.km}`], ['chart', 'Detaylı değerle', `degerleme.html?brand=${encodeURIComponent(v.brand)}&model=${encodeURIComponent(v.model)}&year=${v.year}&km=${v.km}`], ['coins', 'Takas kredisi', `finansman.html?price=${est.mid * 1.6 | 0}&down=${est.mid}`], ['umbrella', 'Kasko teklifi', 'sigorta.html'], ['wrench', 'Servis randevusu', 'servis.html?plate=' + encodeURIComponent(v.plate || '')], ['gear', 'Uyumlu parçalar', 'yedek-parca.html?brand=' + encodeURIComponent(v.brand)]].map(([i, t, h]) => `<a class="btn btn-outline btn-sm" href="${h}" style="justify-content:flex-start">${ic(i)} ${t}</a>`).join('')}</div>
-          <div class="row"><button class="btn btn-sm btn-primary" data-a="km">${ic('speed')} Km güncelle</button><button class="btn btn-sm btn-accent" data-a="log">${ic('plus')} Kayıt ekle</button><button class="btn btn-sm btn-outline" data-a="fuel">${ic('fuel')} Yakıt</button><button class="btn btn-sm btn-outline" data-a="svc">${ic('wrench')} Servis</button><button class="btn btn-sm btn-outline" data-a="tyre">${ic('gear')} Lastik</button><button class="btn btn-sm btn-outline" data-a="doc">${ic('doc')} Belge ekle</button><button class="btn btn-sm btn-ghost" data-a="edit">${ic('edit')} Düzenle</button><button class="btn btn-sm btn-ghost" data-a="del" aria-label="Aracı sil">${ic('trash')}</button></div></div></div></div>
+          <div class="grid g3 gx-acts" style="gap:8px">${[['tag', 'Aracını sat', `arac-sat.html?brand=${encodeURIComponent(v.brand)}&model=${encodeURIComponent(v.model)}&year=${v.year}&km=${v.km}`], ['chart', 'Detaylı değerle', `degerleme.html?brand=${encodeURIComponent(v.brand)}&model=${encodeURIComponent(v.model)}&year=${v.year}&km=${v.km}`], ['coins', 'Takas kredisi', `finansman.html?price=${est.mid * 1.6 | 0}&down=${est.mid}`], ['umbrella', 'Kasko teklifi', 'sigorta.html'], ['wrench', 'Servis randevusu', 'servis.html?plate=' + encodeURIComponent(v.plate || '')], ['gear', 'Uyumlu parçalar', 'yedek-parca.html?brand=' + encodeURIComponent(v.brand)]].map(([i, t, h]) => `<a class="btn btn-outline btn-sm" href="${h}" style="justify-content:flex-start">${ic(i)} ${t}</a>`).join('')}</div>
+          <div class="row"><button class="btn btn-sm btn-primary" data-a="km">${ic('speed')} Km güncelle</button><button class="btn btn-sm btn-accent" data-a="log">${ic('plus')} Günlüğe kayıt ekle</button><a class="btn btn-sm btn-outline" href="pasaport.html?v=${encodeURIComponent(v.id)}">${ic('share')} Pasaport</a><button class="btn btn-sm btn-outline" data-a="doc">${ic('doc')} Belge ekle</button><button class="btn btn-sm btn-ghost" data-a="edit">${ic('edit')} Düzenle</button><button class="btn btn-sm btn-ghost" data-a="del" aria-label="Aracı sil">${ic('trash')}</button></div></div></div></div>
+      ${onboardCard(v, draw)}
       <div class="kpis">${[['Bu yıl gider', tl(costYear), exps.length + ' kayıt'], ['Ortalama tüketim', cons ? cons.toFixed(1).replace('.', ',') + (v.fuel === 'Elektrik' ? ' kWh' : ' L') + '/100 km' : '—', cons ? fuel.length + ' dolum' : 'En az 2 “depo full” dolum gerekli'], ['Yıllık km (tahmini)', kmYear ? num(Math.round(kmYear)) + ' km' : '—', kmYear ? kmLog.length + ' km kaydı' : 'En az 30 günlük km kaydı gerekli'], ['Bakıma kalan', bakimKmLeft != null ? num(bakimKmLeft) + ' km' : v.bakim ? daysTo(v.bakim) + ' gün' : '—', v.bakim ? fdate(v.bakim) : 'Tarih ekle']].map(([a, b, c]) => `<div class="kpi"><span>${a}</span><b style="font-size:22px">${b}</b><small>${c}</small></div>`).join('')}</div>
       <div class="grid g2" style="align-items:start"><div class="card"><div class="card-head"><h3>Takvim ve hatırlatmalar</h3><button class="link small" data-a="edit">Tarihleri düzenle</button></div><div class="list">${dates.map(([k, n, d, h, t]) => `<div class="item"><span class="svc-ico" style="--c:${d && daysTo(d) <= 30 ? '#C8323A' : '#1E6FB8'}">${ic('calendar')}</span><div class="grow"><b>${n}</b><small>${d ? fdate(d) : 'Tarih girilmedi'}</small></div>${dueBadge(d)}<a class="btn btn-sm btn-outline" href="${h}" ${h.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}>${t}</a></div>`).join('')}</div><p class="tiny mt">30 gün kala bildirim alırsın. MTV son ödeme günleri Ocak ve Temmuz aylarının son günüdür; resmî tatile denk gelirse değişebilir.</p></div>
         <div class="card"><div class="card-head"><h3>Taşıtım Puan & kuponlar</h3><a class="link small" href="cuzdan.html">Cüzdan</a></div><div class="row between"><div><span class="tiny">Bakiye</span><div class="price" style="font-size:30px">${num(T.points())} <small class="tiny">puan</small></div></div><span class="badge teal">${T.myCoupons().length} kullanılabilir kupon</span></div>
@@ -183,6 +279,8 @@ P.garaj = () => {
     $('#gt').onclick = e => { const b = e.target.closest('[data-gt]'); if (b) tab(b.dataset.gt); }; tab('log');
     $$('[data-sel]').forEach(b => b.onclick = () => { T.Store.set('garageSel', b.dataset.sel); draw(); });
     $('#addv').onclick = () => openForm();
+    $('#ob-x') && ($('#ob-x').onclick = () => { T.Store.set('obDone', 1); draw(); });
+    $$('[data-ob]').forEach(b => b.onclick = async () => { const a = b.dataset.ob; if (a === 'edit') return openForm(v); if (a === 'log') return vlogForm(v, 'yakit', draw); if (a === 'doc') return $('[data-a=doc]').click(); if (a === 'notif') { await T.enableNotifs(); return draw(); } if (a === 'pass') location.href = 'pasaport.html?v=' + encodeURIComponent(v.id); });
     $$('[data-a]').forEach(b => b.onclick = async () => {
       const a = b.dataset.a;
       if (a === 'edit') return openForm(v);

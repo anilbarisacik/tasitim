@@ -2,6 +2,13 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V26.3: araç pasaportu, başlangıç rehberi, bildirimler
+
+- `pasaport.html`: araç günlüğünden tek bağlantılık geçmiş. Veri bağlantının içinde sıkıştırılmış taşınır (sunucu gerekmez). Plaka ve tutarları gösterme seçimi sahibinde. Açan kişi giriş yapmadan görür; sayfada "kendi aracını ekle" çağrısı var. WhatsApp, paylaş, kopyala, PDF.
+- Garajda "Garajını tamamla" rehberi: 6 adım, ilerleme çubuğu, gizlenebilir.
+- Hatırlatmalar bildirim izni verilirse sistem bildirimi olarak da gösterilir (site açıldığında).
+- Garaj düğmeleri sadeleşti; taşan düğmeler düzeltildi.
+
 ## V26.2: araç günlüğü
 
 - Garajda tek kayıt sistemi: yakıt, servis ve bakım, lastik, yıkama, muayene, parça, sigorta, otopark ve otoyol, vergi ve ceza. Her kayıtta yer (istasyon, servis, lastikçi), işlem, km, tutar ve not tutulur.

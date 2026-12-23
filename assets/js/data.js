@@ -99,6 +99,7 @@ T.SERVICES = [
   ['yedek-parca','Yedek Parça','Orijinal ve muadil parçalar','gear','#FF5A4E','bakim','Aracına uyumlu parçaları bul, sepete ekle, siparişini takip et.'],
   ['yol-yardim','Yol Yardım','7/24 çekici ve yol desteği','truck','#FF5A4E','bakim','Konumunu paylaş, ihtiyacını seç; talebinin durumunu canlı izle.'],
   ['yikama','Araç Yıkama','Yıkama ve detaylı temizlik','wash','#FF5A4E','bakim','Hava tahminine göre en uygun günü seç, paketini rezerve et.'],
+  ['pasaport','Araç Pasaportu','Aracının geçmişini paylaş','doc','#FF5A4E','bakim','Bakım, lastik, muayene ve yakıt geçmişini tek bağlantıyla alıcıya ya da ustana göster.'],
   ['garaj','Dijital Garaj','Tüm araçların tek yerde','garage','#FF5A4E','bakim','Muayene, sigorta ve bakım tarihlerini takip et; hatırlatma al.'],
   ['kiralama','Araç Kiralama','Günlük, aylık ve uzun dönem kiralama','key','#0EA5E9','mobilite','Günlük kirala, aylık sabit ödemeyle araç kullan ya da kendi aracını kiraya ver.'],
   ['abonelik','Araç Aboneliği','Esnek aylık kullanım','repeat','#0EA5E9','mobilite','Sigorta, bakım ve vergi dahil tek aylık ödeme ile araç kullan.'],
