@@ -195,7 +195,7 @@ P.kiralama = () => {
   const r50 = x => Math.round(x / 50) * 50;
   const CLS = { eko: 'Ekonomi', orta: 'Orta sınıf', suv: 'SUV', ev: 'Elektrikli', premium: 'Premium' };
   const clsOf = c => c.fuel === 'Elektrik' ? 'ev' : c.price >= 3500000 ? 'premium' : c.body === 'SUV' ? 'suv' : c.price < 1300000 ? 'eko' : 'orta';
-  const fleet = T.CARS.filter(c => c.year >= 2019).map(c => ({ c, k: clsOf(c), day: Math.max(1100, r50(c.price * 0.0012)), dep: c.price >= 3500000 ? 25000 : c.price >= 2000000 ? 15000 : 7500 })).sort((a, b) => a.day - b.day);
+  const fleet = T.CARS.filter(c => !c.gen && c.year >= 2019).map(c => ({ c, k: clsOf(c), day: Math.max(1100, r50(c.price * 0.0012)), dep: c.price >= 3500000 ? 25000 : c.price >= 2000000 ? 15000 : 7500 })).sort((a, b) => a.day - b.day);
   const EXTRAS = [['kasko', 'Muafiyetsiz tam koruma', 450, 'Hasarda cebinden para çıkmaz'], ['driver', 'Ek sürücü', 200, 'İkinci kişi de kullanabilir'], ['child', 'Çocuk koltuğu', 150, '0–12 yaş'], ['hgs', 'HGS etiketi', 100, 'Köprü ve otoyol geçişleri sonra yansıtılır']];
   const mode = ['gunluk', 'uzun', 'kirala'].includes(qs('mod')) ? qs('mod') : 'gunluk';
   const C = T.shell('kiralama', `<div class="rent-tabs seg" role="group" aria-label="Kiralama türü">${[['gunluk', 'Günlük kiralama'], ['uzun', 'Aylık ve uzun dönem'], ['kirala', 'Aracını kirala']].map(([k, n]) => `<button type="button" data-mod="${k}" aria-pressed="${k === mode}">${n}</button>`).join('')}</div><div id="rent-body"></div>`);
@@ -254,7 +254,7 @@ P.kiralama = () => {
 
   /* ---------- Uzun dönem ---------- */
   function longTerm() {
-    const pool = T.CARS.filter(c => c.year >= 2021).sort((a, b) => a.price - b.price);
+    const pool = T.CARS.filter(c => !c.gen && c.year >= 2021).sort((a, b) => a.price - b.price);
     body.innerHTML = `<div class="rent-lt"><form id="lt" class="card pad-lg stack"><h2 style="margin:0">Aylık sabit ödemeyle araç kullan</h2><p class="muted">Bakım, sigorta, kasko ve vergiler aylık ücrete dahil. Sen yalnızca yakıtını alırsın.</p>
       <div class="field"><label for="lt-car">Araç</label><select id="lt-car" name="car">${pool.map(c => `<option value="${esc(c.id)}" ${c.id === (qs('car') || 'egea') ? 'selected' : ''}>${esc(T.carName(c))} · ${c.year}</option>`).join('')}</select></div>
       <fieldset class="field"><legend>Süre</legend><div class="seg">${[12, 24, 36, 48].map(m => `<label class="seg-opt"><input type="radio" name="term" value="${m}" ${m === 36 ? 'checked' : ''}><span>${m} ay</span></label>`).join('')}</div></fieldset>

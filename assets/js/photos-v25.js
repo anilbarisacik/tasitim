@@ -1113,3 +1113,78 @@ T.CARS.forEach(c => {
     if (p.city) { c.crop = '50% 50%'; c.zoom = 1; }
   }
 });
+
+/* V26: ilan kataloğu 1000 ilana tamamlanır (sabit tohumlu, her açılışta aynı ilanlar). */
+(() => {
+  const TOTAL = 1000;
+  let seed = 20261223;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const wpick = list => { let r = rnd() * list.reduce((s, x) => s + x[1], 0); for (const [v, w] of list) { if ((r -= w) <= 0) return v; } return list[0][0]; };
+  const between = (a, b) => a + rnd() * (b - a);
+  const NOW = 2026;
+  const CITIES = [['İstanbul', 28], ['Ankara', 11], ['İzmir', 9], ['Bursa', 5.5], ['Antalya', 5], ['Kocaeli', 4], ['Konya', 3.2], ['Adana', 3], ['Gaziantep', 2.8], ['Mersin', 2.6], ['Kayseri', 2], ['Eskişehir', 2], ['Samsun', 2], ['Sakarya', 1.8], ['Tekirdağ', 1.8], ['Denizli', 1.7], ['Muğla', 1.7], ['Trabzon', 1.4], ['Diyarbakır', 1.3], ['Manisa', 1.3], ['Balıkesir', 1.3], ['Aydın', 1.2], ['Hatay', 1.1], ['Malatya', 0.9], ['Erzurum', 0.8], ['Van', 0.7], ['Şanlıurfa', 0.9], ['Kahramanmaraş', 0.8], ['Afyonkarahisar', 0.7], ['Çanakkale', 0.8], ['Edirne', 0.6], ['Bolu', 0.5], ['Isparta', 0.5], ['Ordu', 0.6], ['Sivas', 0.6], ['Zonguldak', 0.5], ['Elazığ', 0.5], ['Rize', 0.4], ['Yalova', 0.4], ['Kırklareli', 0.4]];
+  const PLACES = { 'İstanbul': ['Kartal', 'Maslak', 'Ataşehir', 'Bağcılar', 'Beylikdüzü', 'Ümraniye', 'Bayrampaşa', 'Pendik', 'Esenyurt', 'Kadıköy'], 'Ankara': ['Çankaya', 'Etimesgut', 'Yenimahalle', 'Keçiören', 'Sincan'], 'İzmir': ['Bornova', 'Karşıyaka', 'Buca', 'Gaziemir', 'Çiğli'], 'Bursa': ['Nilüfer', 'Osmangazi', 'Yıldırım'], 'Antalya': ['Muratpaşa', 'Konyaaltı', 'Kepez'] };
+  const GWORDS = ['Otomotiv', 'Oto Galeri', 'Motorlu Araçlar', 'Oto', 'Otomobil'];
+  const GPRE = ['Yıldız', 'Güven', 'Kartal', 'Doğan', 'Anadolu', 'Ege', 'Marmara', 'Akın', 'Özgür', 'Kuzey', 'Mavi', 'Ufuk', 'Başkent', 'Ata', 'Sahil', 'Zirve', 'Elit', 'Park', 'Merkez', 'Yeni'];
+  const FN = ['Ahmet', 'Mehmet', 'Mustafa', 'Ayşe', 'Fatma', 'Emre', 'Burak', 'Elif', 'Zeynep', 'Can', 'Deniz', 'Selin', 'Murat', 'Hakan', 'Gökhan', 'Esra', 'Merve', 'Serkan', 'Onur', 'Tolga', 'Cem', 'Ece', 'Kerem', 'Hülya', 'Yusuf', 'İbrahim', 'Hasan', 'Hüseyin', 'Ali', 'Kemal', 'Sibel', 'Derya', 'Barış', 'Oğuz', 'Seda', 'Tuğba', 'Volkan', 'Sinan', 'Gizem', 'Erkan'];
+  const LI = 'ABÇDEFGHIİKLMNOÖPRSŞTUÜVYZ'.split('');
+  const PARTS = ['Ön tampon', 'Arka tampon', 'Sağ ön çamurluk', 'Sol ön çamurluk', 'Sağ arka kapı', 'Sol arka kapı', 'Sağ ön kapı', 'Sol ön kapı', 'Kaput', 'Bagaj kapağı', 'Tavan'];
+  const FEAT = ['Geri görüş kamerası', 'Park sensörü', 'Hız sabitleyici', 'Apple CarPlay / Android Auto', 'Dijital klima', 'Anahtarsız giriş', 'LED far', 'Isıtmalı koltuk', 'Şerit takip', 'Kör nokta uyarısı', 'Sunroof', 'Elektrikli bagaj', 'Navigasyon', 'Yağmur sensörü', 'Otomatik far'];
+  const round = (x, n) => Math.round(x / n) * n;
+
+  const bases = T.CARS.filter(c => c.imageCredit && c.imageCredit.src);
+  const sellerFor = city => {
+    const r = rnd();
+    if (r < 0.56) return { seller: 'Bireysel', sellerName: `${pick(FN)} ${pick(LI)}.` };
+    const place = pick(PLACES[city] || [city]);
+    if (r < 0.9) return { seller: 'Galeri', sellerName: `${place} ${pick(GPRE)} ${pick(GWORDS)}` };
+    return { seller: 'Yetkili bayi', sellerName: `${pick(GPRE)} ${pick(['Plaza', 'Motor', 'Otomotiv'])} ${city}` };
+  };
+  const condition = (age) => {
+    const clean = rnd() < Math.max(0.25, 0.72 - age * 0.04);
+    const painted = clean ? [] : Array.from(new Set(Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => pick(PARTS))));
+    const changed = !clean && rnd() < 0.2 ? [pick(PARTS)] : [];
+    const tramer = clean ? 0 : round(between(3000, 18000 + age * 6000), 500);
+    return { tramer, painted, changed };
+  };
+  const dayMs = 864e5, today = Date.UTC(2026, 11, 23);
+
+  // Mevcut kataloğa satıcı, şehir ve durum bilgisi ver
+  bases.forEach(c => {
+    const age = Math.max(0, NOW - c.year);
+    if (!c.seller || c.seller === 'Örnek ilan' || /demo/i.test(c.sellerName || '')) Object.assign(c, sellerFor(c.city || 'İstanbul'));
+    if (c.tramer == null) Object.assign(c, condition(age));
+    if (!c.features || !c.features.length) c.features = Array.from(new Set(Array.from({ length: 4 + Math.floor(rnd() * 4) }, () => pick(FEAT))));
+    c.listedAt = today - Math.floor(rnd() * 45) * dayMs;
+  });
+
+  const need = TOTAL - T.CARS.length;
+  for (let i = 0; i < need && bases.length; i++) {
+    const b = bases[i % bases.length];
+    const year = Math.min(NOW, Math.max(b.year - 2, Math.min(b.year + 2, b.year + Math.round(between(-2, 2)))));
+    const age = Math.max(0, NOW - year);
+    const km = Math.max(year >= NOW ? 50 : 900, round(Math.max(0.4, age) * between(9000, 21000) + between(-2000, 4000), 100));
+    const expected = Math.max(0.5, age) * 15000;
+    const cond = condition(age);
+    let price = b.price * Math.pow(1.085, year - b.year);
+    price *= 1 - Math.max(-0.06, Math.min(0.14, (km - expected) / 100000 * 0.05));
+    price *= 1 - Math.min(0.12, cond.tramer / Math.max(price, 1) * 0.6) - cond.changed.length * 0.03;
+    price *= between(0.95, 1.06);
+    price = round(price, price > 1000000 ? 5000 : 2500);
+    const city = wpick(CITIES);
+    const feats = (b.features && b.features.length ? b.features : Array.from(new Set(Array.from({ length: 5 }, () => pick(FEAT))))).filter(() => rnd() < 0.85);
+    const cx = Math.round(Math.min(65, Math.max(35, between(42, 58)))), zoom = +(between(1, 1.1)).toFixed(2);
+    T.CARS.push({
+      ...b,
+      id: `${b.id}-${String(i + 1).padStart(4, '0')}`,
+      base: b.id, gen: true,
+      year, km, price, city, ...sellerFor(city), ...cond,
+      features: feats,
+      select: year >= 2022 && cond.tramer === 0 && rnd() < 0.18,
+      crop: `${cx}% ${b.crop && b.crop.split(' ')[1] || '52%'}`, zoom,
+      listedAt: today - Math.floor(rnd() * 60) * dayMs,
+      catalogDemo: true,
+    });
+  }
+})();

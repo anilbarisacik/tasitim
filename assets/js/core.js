@@ -96,9 +96,10 @@ T.hydratePhotos = () => {
 };
 new MutationObserver(debounce(() => { T.ext && T.hydratePhotos(); T.linkLabels(); }, 30)).observe(document.documentElement, { childList: true, subtree: true });
 T.allCars = () => [...T.Store.list('listings').filter(l => l.status !== 'pasif').map(l => ({ ...l, user: true })), ...T.CARS];
-T.car = id => T.allCars().find(c => c.id === id);
+T._cidx = null; T.car = id => { if (!T._cidx || T._cidx.n !== T.CARS.length) { T._cidx = new Map(T.CARS.map(c => [c.id, c])); T._cidx.n = T.CARS.length; } return T._cidx.get(id) || T.allCars().find(c => c.id === id); };
+T.uniqueModels = list => { const s = new Set(); return list.filter(c => { const k = c.base || c.id; if (s.has(k)) return false; s.add(k); return true; }); };
 T.carName = c => `${c.brand} ${c.model}`;
-T.carHref = c => T.CARS.some(x => x.id === c.id) ? `arac-${c.id}.html` : `arac.html?id=${encodeURIComponent(c.id)}`;
+T.carHref = c => !c.gen && T.CARS.some(x => x.id === c.id) ? `arac-${c.id}.html` : `arac.html?id=${encodeURIComponent(c.id)}`;
 T.carPh = () => `<div class="placeholder-car">${ic('car')}</div>`;
 
 /* ---------- toast ---------- */
@@ -178,12 +179,12 @@ T.toggleCmp = id => { let c = T.cmp(); if (c.includes(id)) c = c.filter(x => x !
 T.tintOf = c => { const P = ['#DCE3FF', '#FFE2D6', '#D6F2E4', '#FFEFC2', '#E8DEFF', '#D4ECFF', '#FFDDE6']; let h = 0; for (const ch of String(c.id || c.model || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return P[h % P.length]; };
 T.carCard = c => `<article class="car">
   <div class="car-media v25-media" style="--tint:${T.tintOf(c)}"><a class="car-photo-link" href="${T.carHref(c)}" aria-label="${esc(T.carName(c))} detaylarını incele">${T.img(c, 960, 'loading="lazy" decoding="async"')}</a><span class="loc">${ic('pin')}${esc(c.imageCredit?.city || c.city)}</span>
-    <div class="car-badges">${c.localTR ? '<span class="badge tr-source"><span class="tr-dot">TR</span> Türkiye çekimi</span>' : c.catalogDemo ? '<span class="badge dark">Temsili fotoğraf</span>' : '<span class="badge dark">Yeni ilan</span>'}</div>
+    <div class="car-badges">${c.user ? '<span class="badge dark">Yeni ilan</span>' : c.select ? '<span class="badge dark">Taşıtım Select</span>' : ''}</div>
   </div>
   <button class="fav-btn" data-fav="${esc(c.id)}" aria-pressed="${T.favs().includes(c.id)}" aria-label="${esc(T.carName(c))} favorilere ekle">${ic('heart')}</button>
   <div class="car-body">
     <h3><a href="${T.carHref(c)}">${esc(c.brand)} <span class="lt">${esc(c.model)}</span></a></h3>
-    <p class="small car-trim">${esc(c.trim || '')}${c.catalogDemo ? ' · Örnek ilan' : ''}</p>
+    <p class="small car-trim">${esc(c.trim || '')}</p>
     <div class="car-meta"><span>${c.year}</span><span>${num(c.km)} km</span><span>${esc(c.fuel)}</span></div>
     <div class="car-foot"><span><span class="price">${tl(c.price)}</span><small class="tiny" style="display:block" title="%40 peşinat, 24 ay, aylık %3,49">Aylık ${tl(Math.round(c.price * .6 * .0349 / (1 - 1.0349 ** -24) / 100) * 100)}’den</small></span><label class="cmp"><input type="checkbox" data-cmp="${esc(c.id)}" ${T.cmp().includes(c.id) ? 'checked' : ''}> Karşılaştır</label></div>
   </div></article>`;
@@ -293,7 +294,7 @@ T.palette = (initial = '') => {
   const run = () => {
     const q = norm(inp.value.trim()); const m = s => !q || q.split(/\s+/).every(w => norm(s).includes(w));
     const svc = T.SERVICES.filter(s => m(s[1] + ' ' + s[2] + ' ' + s[6])).slice(0, q ? 8 : 6);
-    const cars = T.allCars().filter(c => m(`${c.brand} ${c.model} ${c.trim} ${c.city} ${c.fuel} ${c.year}`)).slice(0, 6);
+    const cars = T.uniqueModels(T.allCars().filter(c => m(`${c.brand} ${c.model} ${c.trim} ${c.city} ${c.fuel} ${c.year}`))).slice(0, 6);
     const arts = T.ARTICLES.filter(a => m(a.title + ' ' + a.cat + ' ' + a.summary)).slice(0, 4);
     const pages = [['hesap.html', 'Hesabım'], ['karsilastir.html', 'Araç karşılaştırma'], ['sss.html', 'Sıkça sorulan sorular'], ['iletisim.html', 'İletişim'], ['hakkimizda.html', 'Hakkımızda'], ['yasal.html', 'Gizlilik ve kullanım koşulları']].filter(p => q && m(p[1]));
     let html = '';
@@ -315,7 +316,7 @@ T.palette = (initial = '') => {
 T.pageHero = (slug, { title, sub, actions = '', alt = false } = {}) => {
   const s = T.svc(slug) || {};
   const g = T.GROUPS.find(x => x[0] === s.group);
-  const cars = T.CARS; let h = 0; for (const ch of slug || 'x') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const cars = T.CARS.filter(c => !c.gen); let h = 0; for (const ch of slug || 'x') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return `<section class="page-hero ${alt ? 'alt' : ''}" style="--c:${s.color || 'var(--brand)'}"><div class="wrap">
     <nav class="crumbs" aria-label="Konum"><a href="index.html">Ana sayfa</a><span>/</span>${g ? `<span>${g[1]}</span><span>/</span>` : ''}<span aria-current="page">${esc(title || s.name)}</span></nav>
     <div class="head-row">${s.icon ? `<span class="svc-ico" style="--c:${s.color}">${ic(s.icon)}</span>` : ''}<h1>${esc(title || s.name)}</h1></div>

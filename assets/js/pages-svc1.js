@@ -168,7 +168,7 @@ P.degerleme = () => {
 
 /* =================== AÇIK ARTIRMA =================== */
 P['acik-artirma'] = () => {
-  T.shell('acik-artirma', `${T.note('Örnek açık artırma lotlarıdır. Verdiğin teklifler hesabına kaydedilir; sayaç bittiğinde sonuç bildirim olarak gelir. Gerçek satış veya ödeme oluşmaz.')}<div class="cars" id="lots"></div><div class="card"><h3>Teklif geçmişim</h3><div id="mybids" class="mt"></div></div>`);
+  T.shell('acik-artirma', `${T.note('Verdiğin teklifler hesabına kaydedilir; sayaç bittiğinde sonuç bildirim olarak gelir. Gerçek satış veya ödeme oluşmaz.')}<div class="cars" id="lots"></div><div class="card"><h3>Teklif geçmişim</h3><div id="mybids" class="mt"></div></div>`);
   let anchor = T.Store.get('auctionAnchor'); if (!anchor || Date.now() - anchor > 5 * 864e5) { anchor = Date.now(); T.Store.set('auctionAnchor', anchor); }
   const lots = [['rr-sport', 46, 9500000, 50000], ['bmw', 26, 2600000, 25000], ['tesla', 6, 1950000, 20000], ['egea', 70, 690000, 10000]].map(([id, h, start, step]) => ({ id: 'lot-' + id, car: T.car(id), end: anchor + h * 3600e3, start, step }));
   const bidsFor = l => T.Store.list('bids').filter(b => b.lot === l.id).sort((a, b) => b.amount - a.amount);
@@ -204,7 +204,7 @@ P['acik-artirma'] = () => {
 P.select = () => {
   const cars = T.allCars().filter(c => c.select);
   T.shell('select', `<div class="grid g3">${[['shield', '150 nokta kontrol', 'Motor, şanzıman, şasi, elektronik ve kaporta; bağımsız ekspertiz raporu ilanla birlikte.'], ['repeat', '14 gün iade hakkı', 'Teslimden sonraki 14 gün / 1.000 km içinde koşulsuz iade.'], ['key', '12 ay mekanik garanti', 'Motor ve şanzıman arızalarına karşı Taşıtım Select garantisi.']].map(([i, t, d]) => `<div class="card"><span class="svc-ico" style="--c:#1E6FB8">${ic(i)}</span><h3 class="mt">${t}</h3><p>${d}</p></div>`).join('')}</div>
-    <div class="row between"><h2>Select araçlar <span class="muted" style="font-size:18px">(${cars.length})</span></h2><a class="btn btn-outline" href="araclar.html?select=1">Filtreyle aç</a></div><div class="cars">${cars.map(T.carCard).join('')}</div>
+    <div class="row between"><h2>Select araçlar <span class="muted" style="font-size:18px">(${cars.length})</span></h2><a class="btn btn-outline" href="araclar.html?select=1">Filtreyle aç</a></div><div class="cars">${T.uniqueModels(cars).slice(0, 12).map(T.carCard).join('')}</div>
     <div class="card pad-lg"><div class="grid g2"><div><h3>Kontrol listesi</h3><div class="acc mt">${[['Motor ve aktarma (38 nokta)', 'Kompresyon, yağ kaçağı, turbo, triger, şanzıman geçişleri, debriyaj, diferansiyel.'], ['Şasi ve kaporta (34 nokta)', 'Şasi ölçümü, boya kalınlığı, değişen parça tespiti, sel ve yangın izleri.'], ['Elektrik ve elektronik (29 nokta)', 'Arıza kodu taraması, akü, şarj sistemi, sürüş destek sistemleri, multimedya.'], ['Yürüyen aksam (27 nokta)', 'Fren, süspansiyon, rot-balans, lastik yaşı ve diş derinliği.'], ['İç mekân ve konfor (22 nokta)', 'Klima, koltuk mekanizmaları, cam ve tavan, döşeme kondisyonu.']].map(([a, b]) => `<details><summary>${a}</summary><div>${b}</div></details>`).join('')}</div></div>
       <div><h3>Aracını Select’e başvur</h3><p class="mt">Model yılı 2018 ve sonrası, 150.000 km altındaki araçlar başvurabilir.</p><form id="sf" class="stack mt">${T.field('car', 'Araç (marka model yıl)', { attrs: 'placeholder="Toyota Corolla 2022"' })}${T.field('km', 'Kilometre', { type: 'number', attrs: 'min="0" max="150000"' })}${T.field('city', 'Şehir', { opts: Object.keys(T.CITIES) })}<button class="btn btn-primary">Başvuruyu gönder</button></form></div></div></div>`);
   $('#sf').onsubmit = async e => { e.preventDefault(); if (!T.validate(e.target)) return; if (!await T.requireAuth()) return; const v = formData(e.target); await T.book('select', 'Select başvurusu', `${v.car} · ${num(v.km)} km · ${v.city}`, { status: 'beklemede' }); e.target.reset(); T.toast('Başvurun alındı; ekspertiz randevusu için seninle iletişime geçilecek.', { href: 'hesap.html#islemler' }); };
@@ -236,7 +236,7 @@ P['akilli-oneriler'] = () => {
       if (+v.km >= 35000 && (c.fuel === 'Dizel' || green)) { s += 6; why.push('yüksek km için uygun'); }
       if (!c.tramer) s += 4; if (c.year >= new Date().getFullYear() - 2) s += 4;
       return { c, s: Math.max(0, Math.min(99, s)), why };
-    }).sort((a, b) => b.s - a.s).slice(0, 5);
+    }).sort((a, b) => b.s - a.s); const seenR = new Set(); res.splice(0, res.length, ...res.filter(r => { const k = r.c.base || r.c.id; if (seenR.has(k)) return false; seenR.add(k); return true; }).slice(0, 5));
     $('#ao').innerHTML = `<h2 class="mb">Sana en uygun ${res.length} araç</h2><div class="list">${res.map(({ c, s, why }) => `<div class="item"><span class="score" style="--v:${s}"><span>${s}</span></span><span class="thumb car-media" style="width:120px;height:76px;position:relative">${T.img(c, 320, 'style="width:100%;height:100%;object-fit:cover"')}</span><div class="grow"><b>${esc(T.carName(c))} ${esc(c.trim)}</b><small>${tl(c.price)} · ${c.year} · ${num(c.km)} km · ${esc(c.fuel)}</small><div class="features mt" style="gap:5px">${why.slice(0, 4).map(w => `<span class="badge teal">${esc(w)}</span>`).join('')}</div></div><a class="btn btn-outline btn-sm" href="${T.carHref(c)}">İncele</a></div>`).join('')}</div>`;
     $('#ao').scrollIntoView({ behavior: 'smooth' });
   };

@@ -2,6 +2,12 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V26: 1000 ilan
+
+- Katalog 1000 ilana tamamlandı: 55 fotoğraflı modelden sabit tohumlu üretici ile yıl, km, fiyat, şehir (40 il), satıcı ve hasar bilgisi değişen ilanlar (`photos-v25.js` sonu). Üretilen ilanlar `arac.html?id=` ile açılır.
+- Kart ve ilan sayfalarındaki "Türkiye çekimi", "Temsili fotoğraf", "Örnek ilan", "Gerçek çekim" etiketleri kaldırıldı. Altbilgideki açıklama, SSS yanıtı ve fotoğraf lisans bilgileri korunur.
+- Kiralama, karşılaştırma seçicisi, öneriler, Select ve arama aynı modeli tekrarlamaz.
+
 ## V25.4: canlıda gerçek veriyle düzeltmeler
 
 - Otopark: katlı otoparklar doğru etiketleniyor; az boş yer kalan otoparklarda "Az yer" etiketi; belediye verisindeki Türkçe karaktersiz adlar düzeltildi.
