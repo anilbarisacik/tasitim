@@ -17,6 +17,111 @@ const nextMTV = () => { const n = new Date(), y = n.getFullYear(); const c = [`$
 const nextTyre = () => { const n = new Date(), y = n.getFullYear(); const c = [`${y}-04-01`, `${y}-12-01`, `${y + 1}-04-01`].find(d => daysTo(d) >= 0); return { date: c, label: c.endsWith('12-01') ? 'Kış lastiğine geçiş' : 'Yaz lastiğine geçiş' }; };
 
 /* ========================== DİJİTAL GARAJ ========================== */
+/* ========================== ARAÇ GÜNLÜĞÜ (tek kayıt sistemi) ========================== */
+const VT = {
+  yakit: { n: 'Yakıt', ic: 'fuel', poi: 'fuel', placeL: 'İstasyon', c: '#D97706' },
+  servis: { n: 'Servis ve bakım', ic: 'wrench', poi: 'repair', placeL: 'Servis', c: '#1E6FB8', ops: ['Periyodik bakım', 'Yağ ve filtre', 'Arıza onarım', 'Fren', 'Kaporta ve boya', 'Elektrik', 'Klima', 'Akü', 'Diğer'] },
+  lastik: { n: 'Lastik', ic: 'gear', poi: 'tyres', placeL: 'Lastikçi', c: '#374151', ops: ['Kışlık lastiğe geçiş', 'Yazlık lastiğe geçiş', 'Yeni lastik', 'Rot ve balans', 'Lastik tamiri', 'Rotasyon'] },
+  yikama: { n: 'Yıkama', ic: 'wash', poi: 'wash', placeL: 'Yıkamacı', c: '#0EA5E9', ops: ['Dış yıkama', 'İç ve dış yıkama', 'Detaylı temizlik', 'Pasta ve cila'] },
+  muayene: { n: 'Muayene', ic: 'shield', poi: 'inspection', placeL: 'Muayene istasyonu', c: '#047857', ops: ['Geçti', 'Hafif kusurlu', 'Ağır kusurlu', 'Emniyetsiz'] },
+  parca: { n: 'Parça ve aksesuar', ic: 'cart', poi: 'parts', placeL: 'Mağaza', c: '#7C3AED' },
+  sigorta: { n: 'Sigorta ve kasko', ic: 'umbrella', placeL: 'Şirket veya acente', c: '#BE185D', ops: ['Trafik sigortası', 'Kasko', 'İMM'] },
+  park: { n: 'Otopark ve otoyol', ic: 'park', poi: 'parking', placeL: 'Yer', c: '#0F766E', ops: ['Otopark', 'Köprü ve otoyol', 'Feribot'] },
+  vergi: { n: 'Vergi ve ceza', ic: 'doc', placeL: 'Kurum', c: '#B91C1C', ops: ['MTV', 'Trafik cezası', 'Harç', 'Diğer'] },
+  diger: { n: 'Diğer', ic: 'wallet', placeL: 'Yer', c: '#6B7280' }
+};
+const CAT2T = { 'Bakım & onarım': 'servis', 'Sigorta & kasko': 'sigorta', 'Vergi & harç': 'vergi', 'Otopark & otoyol': 'park', 'Yıkama & bakım': 'yikama', 'Lastik': 'lastik', 'Diğer': 'diger' };
+const BK2T = { servis: 'servis', yikama: 'yikama', ekspertiz: 'servis', parca: 'parca', order: 'parca', yolyardim: 'servis', sigorta: 'sigorta' };
+T.VLOG_TYPES = VT;
+const vlogOf = v => {
+  const L = [];
+  T.API.mine('fuellog').filter(f => f.vehicleId === v.id).forEach(f => L.push({ src: 'fuellog', id: f.id, type: 'yakit', date: f.date, km: +f.km || null, place: f.station || '', lat: f.lat, lon: f.lon, amount: +f.total || 0, op: f.full ? 'Depo full' : '', info: `${String(f.liters).replace('.', ',')} ${v.fuel === 'Elektrik' ? 'kWh' : 'L'}${f.liters && f.total ? ' · ' + tl(f.total / f.liters, 2) + '/' + (v.fuel === 'Elektrik' ? 'kWh' : 'L') : ''}`, note: f.note || '' }));
+  T.API.mine('expenses').filter(x => (x.vehicleId ? x.vehicleId === v.id : x.vehicle === vName(v)) && x.cat !== 'Yakıt').forEach(x => L.push({ src: 'expenses', id: x.id, type: x.type || CAT2T[x.cat] || 'diger', date: x.date, km: +x.km || null, place: x.place || '', lat: x.lat, lon: x.lon, amount: +x.amount || 0, op: x.op || '', info: [x.tyreBrand, x.tyreSize, x.storage ? 'Lastikler: ' + x.storage : ''].filter(Boolean).join(' · '), note: x.note || '' }));
+  T.API.mine('bookings').filter(x => (v.plate && String(x.detail).includes(v.plate)) || String(x.detail).includes(`${v.brand} ${v.model}`)).forEach(x => L.push({ src: 'booking', id: x.id, type: BK2T[x.type] || 'servis', date: x.date || String(x.createdAt || '').slice(0, 10), km: null, place: 'Taşıtım üzerinden', amount: +x.price || 0, op: x.title, info: x.detail, note: x.status === 'beklemede' ? 'Onay bekliyor' : '', taşıtım: true }));
+  return L.filter(x => x.date).sort((a, b) => b.date.localeCompare(a.date) || (b.km || 0) - (a.km || 0));
+};
+const vlogForm = (v, preset = 'yakit', redraw) => {
+  const prevPlaces = t => [...new Set(vlogOf(v).filter(x => x.type === t && x.place && x.src !== 'booking').map(x => x.place))].slice(0, 12);
+  const d = T.modal('Araç günlüğüne kayıt ekle', `<form class="stack vlf" id="vlf">
+    <fieldset class="vl-types"><legend class="sr-only">Kayıt türü</legend>${Object.entries(VT).map(([k, t]) => `<label class="vl-type"><input type="radio" name="type" value="${k}" ${k === preset ? 'checked' : ''}><span style="--c:${t.c}">${ic(t.ic)}${t.n}</span></label>`).join('')}</fieldset>
+    <div class="form-grid">${T.field('date', 'Tarih', { type: 'date', val: todayISO(), attrs: `max="${todayISO()}"` })}${T.field('km', 'Kilometre', { type: 'number', val: v.km || '', req: false, attrs: 'min="0" max="3000000"' })}</div>
+    <div class="field vl-place"><label for="vl-place" id="vl-place-l">İstasyon</label><input class="input" id="vl-place" name="place" list="vl-dl" autocomplete="off" placeholder="Örn. Opet Kadıköy" required><datalist id="vl-dl"></datalist><input type="hidden" name="lat"><input type="hidden" name="lon">
+      <div class="vl-near"><button type="button" class="btn btn-ghost btn-sm" id="vl-near">${ic('locate')} Yakınımdakileri göster</button><div id="vl-near-l" class="vl-chips" aria-live="polite"></div></div></div>
+    <div class="form-grid" id="vl-dyn"></div>
+    ${T.field('amount', 'Ödenen tutar (₺)', { type: 'number', attrs: 'min="0" step="0.01"' })}
+    ${T.field('note', 'Not', { req: false, attrs: 'placeholder="İsteğe bağlı: fatura no, yapılan işlemin ayrıntısı…"' })}
+    <button class="btn btn-accent btn-lg">${ic('check')} Kaydet</button></form>`, { wide: true });
+  const f = d.querySelector('form');
+  const dyn = () => {
+    const t = f.type.value, cfg = VT[t];
+    $('#vl-place-l', d).textContent = cfg.placeL; f.place.placeholder = { yakit: 'Örn. Opet Kadıköy', servis: 'Örn. Ataşehir Yetkili Servis', lastik: 'Örn. Bostancı Lastik', yikama: 'Örn. Moda Oto Yıkama', muayene: 'Örn. TÜVTÜRK Kartal', park: 'Örn. İSPARK Kadıköy' }[t] || 'Yer veya firma adı';
+    $('#vl-dl', d).innerHTML = prevPlaces(t).map(p => `<option value="${esc(p)}">`).join('');
+    $('#vl-near', d).hidden = !cfg.poi; $('#vl-near-l', d).innerHTML = '';
+    const unit = v.fuel === 'Elektrik' ? 'kWh' : 'Litre';
+    $('#vl-dyn', d).innerHTML = (cfg.ops ? T.field('op', 'İşlem', { opts: cfg.ops }) : '')
+      + (t === 'yakit' ? T.field('liters', unit, { type: 'number', attrs: 'min="0.1" step="0.01"' }) + `<label class="check" style="align-self:end;padding-bottom:12px"><input type="checkbox" name="full" checked> Depoyu doldurdum</label>` : '')
+      + (t === 'lastik' ? T.field('tyreBrand', 'Lastik markası', { req: false }) + T.field('tyreSize', 'Ebat', { req: false, attrs: 'placeholder="205/55 R16"' }) + T.field('storage', 'Diğer takım nerede saklanıyor', { req: false, attrs: 'placeholder="Örn. aynı lastikçide, lastik otelinde"' }) : '');
+  };
+  f.addEventListener('change', e => { if (e.target.name === 'type') { f.place.value = ''; f.lat.value = ''; f.lon.value = ''; dyn(); } });
+  f.place.addEventListener('input', () => { f.lat.value = ''; f.lon.value = ''; });
+  dyn();
+  $('#vl-near', d).onclick = async () => {
+    const box = $('#vl-near-l', d), kind = VT[f.type.value].poi; box.innerHTML = '<small class="muted">Konumun alınıyor…</small>';
+    try {
+      const [la, lo] = await T.ext.locate(); box.innerHTML = '<small class="muted">Yakındaki yerler aranıyor…</small>';
+      const ps = (await T.ext.pois(kind, la, lo, 3000)).filter(p => p.name).slice(0, 10);
+      box.innerHTML = ps.length ? ps.map((p, i) => `<button type="button" class="chip" data-pi="${i}">${esc(p.name)} <small>${p.km < 1 ? Math.round(p.km * 1000) + ' m' : p.km.toFixed(1).replace('.', ',') + ' km'}</small></button>`).join('') : '<small class="muted">3 km içinde kayıtlı yer bulunamadı; adını kendin yazabilirsin.</small>';
+      box.querySelectorAll('[data-pi]').forEach(b => b.onclick = () => { const p = ps[+b.dataset.pi]; f.place.value = p.name + (p.tags['addr:district'] || p.tags['addr:suburb'] ? ' ' + (p.tags['addr:district'] || p.tags['addr:suburb']) : ''); f.lat.value = p.lat; f.lon.value = p.lon; box.querySelectorAll('[data-pi]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    } catch (e) { box.innerHTML = `<small class="muted">${esc(e.message || 'Konum alınamadı')}. Yerin adını kendin yazabilirsin.</small>`; }
+  };
+  f.onsubmit = async e => {
+    e.preventDefault(); if (!T.validate(f)) return;
+    const x = formData(f), t = x.type, km = x.km ? +x.km : null, lat = x.lat ? +x.lat : undefined, lon = x.lon ? +x.lon : undefined;
+    if (t === 'yakit') {
+      const ex = await T.API.create('expenses', { cat: 'Yakıt', type: 'yakit', amount: +x.amount, date: x.date, vehicle: vName(v), vehicleId: v.id, place: x.place, note: `${x.liters} ${v.fuel === 'Elektrik' ? 'kWh' : 'L'} · ${x.place}` });
+      await T.API.create('fuellog', { vehicleId: v.id, date: x.date, km: km || v.km, liters: +x.liters, total: +x.amount, station: x.place, full: !!x.full, lat, lon, note: x.note, expenseId: ex && ex.id });
+    } else {
+      await T.API.create('expenses', { cat: VT[t].n, type: t, amount: +x.amount, date: x.date, vehicle: vName(v), vehicleId: v.id, place: x.place, lat, lon, km, op: x.op || '', note: x.note, tyreBrand: x.tyreBrand, tyreSize: x.tyreSize, storage: x.storage });
+    }
+    if (km && km > (v.km || 0)) T.Store.update('garage', v.id, { km, kmLog: [...(v.kmLog || []), { date: x.date, km }] });
+    T.addPoints(10, 'Araç günlüğü kaydı'); d.close(); T.toast(`${VT[t].n} kaydı eklendi · +10 puan`); redraw && redraw();
+  };
+};
+const vlogRemove = r => { if (r.src === 'fuellog') { const f = T.Store.list('fuellog').find(x => x.id === r.id); if (f && f.expenseId) T.Store.remove('expenses', f.expenseId); T.Store.remove('fuellog', r.id); } else if (r.src === 'expenses') T.Store.remove('expenses', r.id); };
+const vlogCSV = (v, L) => { const rows = [['Tarih', 'Tür', 'İşlem', 'Yer', 'Kilometre', 'Tutar (TL)', 'Ayrıntı', 'Not'], ...L.map(r => [r.date, VT[r.type].n, r.op, r.place, r.km || '', String(r.amount.toFixed(2)).replace('.', ','), r.info, r.note])]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\n')], { type: 'text/csv' })); a.download = `arac-gunlugu-${(v.plate || v.model).replace(/\s+/g, '-')}.csv`; a.click(); };
+const vlogRender = (gp, v, redraw, filter = 'all') => {
+  const L = vlogOf(v); const present = [...new Set(L.map(r => r.type))];
+  if (!L.length) { gp.innerHTML = T.empty('doc', 'Günlük boş', 'Yakıt aldığın istasyonu, gittiğin servisi, lastikçiyi ve yıkamacıyı kaydet; aracının bütün geçmişi burada birikir. Satarken alıcıya gösterebilirsin.', `<button class="btn btn-accent" id="vl-add0">${ic('plus')} İlk kaydı ekle</button>`); $('#vl-add0').onclick = () => vlogForm(v, 'yakit', redraw); return; }
+  const list = L.filter(r => filter === 'all' || r.type === filter);
+  const total = list.reduce((s, r) => s + r.amount, 0);
+  let month = '';
+  gp.innerHTML = `<div class="vl-bar"><div class="lst-chips" role="group" aria-label="Kayıt türü">${[['all', 'Tümü'], ...present.map(k => [k, VT[k].n])].map(([k, n]) => `<button type="button" class="chip" data-vf="${k}" aria-pressed="${k === filter}">${n}</button>`).join('')}</div>
+      <div class="row"><button type="button" class="btn btn-accent btn-sm" id="vl-add">${ic('plus')} Kayıt ekle</button><button type="button" class="btn btn-ghost btn-sm" id="vl-csv">${ic('download')} CSV</button></div></div>
+    <p class="small muted">${list.length} kayıt · toplam ${tl(total)}</p>
+    <ol class="vl-list">${list.map(r => { const m = r.date.slice(0, 7); const head = m !== month ? (month = m, `<li class="vl-month">${fdate(r.date + '', { month: 'long', year: 'numeric' })}</li>`) : ''; const t = VT[r.type] || VT.diger;
+      return head + `<li class="vl-item"><span class="vl-ico" style="--c:${t.c}">${ic(t.ic)}</span><div class="vl-main"><b>${esc(r.op && r.type !== 'yakit' ? r.op : t.n)}${r.type === 'yakit' && r.op ? ' <small class="muted">· ' + esc(r.op) + '</small>' : ''}</b>
+        <span class="vl-place">${r.taşıtım ? '<span class="badge blue">Taşıtım</span> ' : ''}${r.lat ? `<a class="link" href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}" target="_blank" rel="noopener">${esc(r.place)}</a>` : esc(r.place || '—')}</span>
+        <small class="muted">${fdate(r.date)}${r.km ? ' · ' + num(r.km) + ' km' : ''}${r.info ? ' · ' + esc(r.info) : ''}${r.note ? ' · ' + esc(r.note) : ''}</small></div>
+        <div class="vl-amt">${r.amount ? `<b>${tl(r.amount, r.amount % 1 ? 2 : 0)}</b>` : ''}${r.src !== 'booking' ? `<button type="button" class="icon-btn" data-vdel="${r.src}:${r.id}" aria-label="Kaydı sil">${ic('trash')}</button>` : ''}</div></li>`; }).join('')}</ol>`;
+  gp.querySelectorAll('[data-vf]').forEach(b => b.onclick = () => vlogRender(gp, v, redraw, b.dataset.vf));
+  $('#vl-add').onclick = () => vlogForm(v, filter !== 'all' ? filter : 'yakit', redraw);
+  $('#vl-csv').onclick = () => vlogCSV(v, list);
+  gp.querySelectorAll('[data-vdel]').forEach(b => b.onclick = async () => { const [src, id] = b.dataset.vdel.split(':'); if (await T.confirm('Kaydı sil', 'Bu kayıt araç günlüğünden silinecek.', 'Sil', true)) { vlogRemove({ src, id }); redraw(); } });
+};
+const vlogPlaces = (gp, v) => {
+  const L = vlogOf(v).filter(r => r.place && r.src !== 'booking');
+  if (!L.length) { gp.innerHTML = T.empty('pin', 'Henüz yer yok', 'Kayıt ekledikçe en çok gittiğin istasyon, servis ve lastikçiler burada toplanır.'); return; }
+  const by = {}; L.forEach(r => { const k = r.type; by[k] = by[k] || {}; const p = by[k][r.place] = by[k][r.place] || { n: 0, sum: 0, last: '', lat: r.lat, lon: r.lon }; p.n++; p.sum += r.amount; if (r.date > p.last) p.last = r.date; if (r.lat) { p.lat = r.lat; p.lon = r.lon; } });
+  const tyre = vlogOf(v).find(r => r.type === 'lastik');
+  const lastSvc = vlogOf(v).find(r => r.type === 'servis');
+  gp.innerHTML = `<div class="vl-sum">${[
+      ['fuel', 'En çok gittiğin istasyon', by.yakit ? Object.entries(by.yakit).sort((a, b) => b[1].n - a[1].n)[0] : null, x => `${x[1].n} dolum · ${tl(x[1].sum)}`],
+      ['wrench', 'Son servis', lastSvc ? [lastSvc.place, lastSvc] : null, x => `${fdate(x[1].date)}${x[1].km ? ' · ' + num(x[1].km) + ' km' : ''} · ${esc(x[1].op || '')}`],
+      ['gear', 'Lastikler', tyre ? [tyre.place, tyre] : null, x => `${esc(x[1].op || '')} · ${fdate(x[1].date)}${x[1].info ? ' · ' + esc(x[1].info) : ''}`]
+    ].map(([i, t, x, s]) => `<div class="vl-sc"><span class="svc-ico">${ic(i)}</span><div><small class="muted">${t}</small><b>${x ? esc(x[0]) : '—'}</b><small>${x ? s(x) : 'Kayıt yok'}</small></div></div>`).join('')}</div>
+    ${Object.entries(by).map(([k, ps]) => `<h4 class="mt">${ic(VT[k].ic)} ${VT[k].n}</h4><div class="table-wrap"><table><thead><tr><th>${VT[k].placeL}</th><th class="num">Gidiş</th><th class="num">Toplam</th><th>Son gidiş</th><th></th></tr></thead><tbody>${Object.entries(ps).sort((a, b) => b[1].n - a[1].n).map(([n, p]) => `<tr><td><b>${esc(n)}</b></td><td class="num">${p.n}</td><td class="num">${tl(p.sum)}</td><td>${fdate(p.last)}</td><td>${p.lat ? `<a class="link small" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Yol tarifi</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`).join('')}`;
+};
+
 P.garaj = () => {
   const el = T.shell('garaj', '<div id="gx"></div>', { sub: 'Aracını bir kez kaydet; değerinden kredisine, muayeneden yakıt tüketimine kadar her şeyi buradan takip et.' });
   const vForm = (v = {}) => `<form class="stack" id="vf"><div class="form-grid three">
@@ -37,7 +142,7 @@ P.garaj = () => {
   };
   const draw = async () => {
     const u = T.Auth.user(); const G = $('#gx');
-    if (!u) { G.innerHTML = `<div class="grid g2" style="align-items:center"><div class="stack"><h2>Aracının her şeyi tek ekranda</h2><ul class="checks" style="margin:0">${['Muayene, sigorta, kasko, MTV ve bakım hatırlatmaları', 'Güncel tahmini satış değeri ve tek tıkla ilan', 'Yakıt günlüğü ile gerçek tüketim (L/100 km)', 'Gider takibi, servis geçmişi ve belge kasası', 'Geri çağırma kontrolü ve Taşıtım Puan kazanımı'].map(x => `<li style="color:var(--ink)">${ic('checkc')}${x}</li>`).join('')}</ul><div><button class="btn btn-accent btn-lg" data-login>Giriş yap ve aracını ekle</button></div></div><div class="car-media" style="border-radius:var(--radius-lg)">${T.img(T.car('togg'), 1280)}</div></div>`; return; }
+    if (!u) { G.innerHTML = `<div class="grid g2" style="align-items:center"><div class="stack"><h2>Aracının her şeyi tek ekranda</h2><ul class="checks" style="margin:0">${['Muayene, sigorta, kasko, MTV ve bakım hatırlatmaları', 'Güncel tahmini satış değeri ve tek tıkla ilan', 'Yakıt günlüğü ile gerçek tüketim (L/100 km)', 'Araç günlüğü: yakıt aldığın istasyon, gittiğin servis, lastikçi ve yıkamacı tek yerde', 'Geri çağırma kontrolü ve Taşıtım Puan kazanımı'].map(x => `<li style="color:var(--ink)">${ic('checkc')}${x}</li>`).join('')}</ul><div><button class="btn btn-accent btn-lg" data-login>Giriş yap ve aracını ekle</button></div></div><div class="car-media" style="border-radius:var(--radius-lg)">${T.img(T.car('togg'), 1280)}</div></div>`; return; }
     const vs = myVehicles();
     if (!vs.length) { G.innerHTML = T.empty('garage', 'Garajın boş', 'İlk aracını ekle; hatırlatmalar, değer takibi ve yakıt günlüğü hemen başlasın. İlk araca +100 Taşıtım Puan.', `<button class="btn btn-accent btn-lg" id="add1">${ic('plus')} Araç ekle</button>`); $('#add1').onclick = () => openForm(); return; }
     let sel = T.Store.get('garageSel'); if (!vs.some(v => v.id === sel)) sel = vs[0].id; const v = vs.find(x => x.id === sel);
@@ -55,15 +160,17 @@ P.garaj = () => {
         <div class="stack"><div><span class="eyebrow">${esc(v.brand)}</span><h2 style="margin-top:2px">${esc(v.model)} <span class="muted" style="font-weight:600">${v.year}</span></h2><p>${num(v.km)} km · ${esc(v.fuel)} · ${esc(v.gear)}${v.color ? ' · ' + esc(v.color) : ''}${v.vin ? ` · <a class="link" href="arac-gecmisi.html?vin=${esc(v.vin)}">VIN sorgula</a>` : ''}</p></div>
           <div class="result" style="padding:18px"><span class="small" style="color:#c9d5e3">Tahmini güncel değer</span><span class="big" style="font-size:32px">${tl(est.low)} – ${tl(est.high)}</span>${v.purchasePrice ? `<p class="small">Alış fiyatına göre ${est.mid >= v.purchasePrice ? '▲' : '▼'} ${tl(Math.abs(est.mid - v.purchasePrice))}</p>` : ''}</div>
           <div class="grid g3" style="gap:8px">${[['tag', 'Aracını sat', `arac-sat.html?brand=${encodeURIComponent(v.brand)}&model=${encodeURIComponent(v.model)}&year=${v.year}&km=${v.km}`], ['chart', 'Detaylı değerle', `degerleme.html?brand=${encodeURIComponent(v.brand)}&model=${encodeURIComponent(v.model)}&year=${v.year}&km=${v.km}`], ['coins', 'Takas kredisi', `finansman.html?price=${est.mid * 1.6 | 0}&down=${est.mid}`], ['umbrella', 'Kasko teklifi', 'sigorta.html'], ['wrench', 'Servis randevusu', 'servis.html?plate=' + encodeURIComponent(v.plate || '')], ['gear', 'Uyumlu parçalar', 'yedek-parca.html?brand=' + encodeURIComponent(v.brand)]].map(([i, t, h]) => `<a class="btn btn-outline btn-sm" href="${h}" style="justify-content:flex-start">${ic(i)} ${t}</a>`).join('')}</div>
-          <div class="row"><button class="btn btn-sm btn-primary" data-a="km">${ic('speed')} Km güncelle</button><button class="btn btn-sm btn-outline" data-a="fuel">${ic('fuel')} Yakıt ekle</button><button class="btn btn-sm btn-outline" data-a="exp">${ic('wallet')} Gider ekle</button><button class="btn btn-sm btn-outline" data-a="doc">${ic('doc')} Belge ekle</button><button class="btn btn-sm btn-ghost" data-a="edit">${ic('edit')} Düzenle</button><button class="btn btn-sm btn-ghost" data-a="del" aria-label="Aracı sil">${ic('trash')}</button></div></div></div></div>
+          <div class="row"><button class="btn btn-sm btn-primary" data-a="km">${ic('speed')} Km güncelle</button><button class="btn btn-sm btn-accent" data-a="log">${ic('plus')} Kayıt ekle</button><button class="btn btn-sm btn-outline" data-a="fuel">${ic('fuel')} Yakıt</button><button class="btn btn-sm btn-outline" data-a="svc">${ic('wrench')} Servis</button><button class="btn btn-sm btn-outline" data-a="tyre">${ic('gear')} Lastik</button><button class="btn btn-sm btn-outline" data-a="doc">${ic('doc')} Belge ekle</button><button class="btn btn-sm btn-ghost" data-a="edit">${ic('edit')} Düzenle</button><button class="btn btn-sm btn-ghost" data-a="del" aria-label="Aracı sil">${ic('trash')}</button></div></div></div></div>
       <div class="kpis">${[['Bu yıl gider', tl(costYear), exps.length + ' kayıt'], ['Ortalama tüketim', cons ? cons.toFixed(1).replace('.', ',') + (v.fuel === 'Elektrik' ? ' kWh' : ' L') + '/100 km' : '—', cons ? fuel.length + ' dolum' : 'En az 2 “depo full” dolum gerekli'], ['Yıllık km (tahmini)', kmYear ? num(Math.round(kmYear)) + ' km' : '—', kmYear ? kmLog.length + ' km kaydı' : 'En az 30 günlük km kaydı gerekli'], ['Bakıma kalan', bakimKmLeft != null ? num(bakimKmLeft) + ' km' : v.bakim ? daysTo(v.bakim) + ' gün' : '—', v.bakim ? fdate(v.bakim) : 'Tarih ekle']].map(([a, b, c]) => `<div class="kpi"><span>${a}</span><b style="font-size:22px">${b}</b><small>${c}</small></div>`).join('')}</div>
       <div class="grid g2" style="align-items:start"><div class="card"><div class="card-head"><h3>Takvim ve hatırlatmalar</h3><button class="link small" data-a="edit">Tarihleri düzenle</button></div><div class="list">${dates.map(([k, n, d, h, t]) => `<div class="item"><span class="svc-ico" style="--c:${d && daysTo(d) <= 30 ? '#C8323A' : '#1E6FB8'}">${ic('calendar')}</span><div class="grow"><b>${n}</b><small>${d ? fdate(d) : 'Tarih girilmedi'}</small></div>${dueBadge(d)}<a class="btn btn-sm btn-outline" href="${h}" ${h.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}>${t}</a></div>`).join('')}</div><p class="tiny mt">30 gün kala bildirim alırsın. MTV son ödeme günleri Ocak ve Temmuz aylarının son günüdür; resmî tatile denk gelirse değişebilir.</p></div>
         <div class="card"><div class="card-head"><h3>Taşıtım Puan & kuponlar</h3><a class="link small" href="cuzdan.html">Cüzdan</a></div><div class="row between"><div><span class="tiny">Bakiye</span><div class="price" style="font-size:30px">${num(T.points())} <small class="tiny">puan</small></div></div><span class="badge teal">${T.myCoupons().length} kullanılabilir kupon</span></div>
           <div class="list mt">${T.myCoupons().slice(0, 4).map(c => `<div class="item"><span class="svc-ico" style="--c:#C8323A">${ic('tag')}</span><div class="grow"><b>${esc(c.title)}</b><small>${esc(c.desc)} · <code>${c.code}</code></small></div></div>`).join('') || '<p class="muted small" style="padding:14px">Tüm kuponlarını kullandın.</p>'}</div>
           <div class="note mt">${ic('fuel')}<span><b>Yakıt indirimleri:</b> akaryakıt markalarıyla anlaşmalı kampanyalar yayına girdiğinde bu alanda plakana tanımlanacak.</span></div></div></div>
-      <div class="card"><div class="tabs" id="gt">${[['fuel', 'Yakıt günlüğü'], ['exp', 'Giderler'], ['svc', 'Servis & işlemler'], ['km', 'Kilometre'], ['doc', 'Belgeler'], ['recall', 'Geri çağırma']].map(([k, n], i) => `<button data-gt="${k}" aria-selected="${i === 0}">${n}</button>`).join('')}</div><div id="gp" class="mt"></div></div>`;
+      <div class="card"><div class="tabs" id="gt">${[['log', 'Araç günlüğü'], ['places', 'Gittiğim yerler'], ['fuel', 'Yakıt tüketimi'], ['km', 'Kilometre'], ['doc', 'Belgeler'], ['recall', 'Geri çağırma']].map(([k, n], i) => `<button data-gt="${k}" aria-selected="${i === 0}">${n}</button>`).join('')}</div><div id="gp" class="mt"></div></div>`;
     const tab = k => {
       $$('#gt button').forEach(b => b.setAttribute('aria-selected', b.dataset.gt === k)); const gp = $('#gp');
+      if (k === 'log') vlogRender(gp, v, draw);
+      if (k === 'places') vlogPlaces(gp, v);
       if (k === 'fuel') gp.innerHTML = fuel.length ? `<div class="table-wrap"><table><thead><tr><th>Tarih</th><th class="num">Km</th><th class="num">${v.fuel === 'Elektrik' ? 'kWh' : 'Litre'}</th><th class="num">Tutar</th><th class="num">Birim</th><th>Depo</th><th class="num">Tüketim</th><th></th></tr></thead><tbody>${fuel.slice().reverse().map((f, i, a) => { const prev = a[i + 1]; const c = prev && f.full ? f.liters / (f.km - prev.km) * 100 : null; return `<tr><td>${fdate(f.date, { day: 'numeric', month: 'short', year: 'numeric' })}</td><td class="num">${num(f.km)}</td><td class="num">${(+f.liters).toFixed(2).replace('.', ',')}</td><td class="num">${tl(f.total, 2)}</td><td class="num">${tl(f.total / f.liters, 2)}</td><td>${f.full ? 'Full' : 'Kısmi'}${f.station ? ' · ' + esc(f.station) : ''}</td><td class="num">${c && isFinite(c) ? c.toFixed(1).replace('.', ',') : '—'}</td><td><button class="btn btn-sm btn-ghost" data-dfuel="${f.id}">${ic('trash')}</button></td></tr>`; }).join('')}</tbody></table></div>` : T.empty('fuel', 'Yakıt kaydı yok', 'Her dolumda litre, tutar ve kilometreyi gir; gerçek tüketimini otomatik hesaplayalım.');
       if (k === 'exp') gp.innerHTML = exps.length ? `<div class="list">${exps.sort((a, b) => b.date.localeCompare(a.date)).map(x => `<div class="item"><span class="svc-ico">${ic('wallet')}</span><div class="grow"><b>${esc(x.cat)}</b><small>${fdate(x.date)} · ${esc(x.note || '')}</small></div><b>${tl(x.amount, 2)}</b></div>`).join('')}</div>` : T.empty('wallet', 'Gider yok', 'Bakım, vergi, sigorta ve diğer giderlerini ekle.');
       if (k === 'svc') { const b = T.API.mine('bookings').filter(x => (v.plate && String(x.detail).includes(v.plate)) || String(x.detail).includes(`${v.brand} ${v.model}`)); gp.innerHTML = b.length ? `<div class="list">${b.map(x => `<div class="item"><span class="svc-ico">${ic('wrench')}</span><div class="grow"><b>${esc(x.title)}</b><small>${x.date ? fdate(x.date) + ' ' + (x.time || '') + ' · ' : ''}${esc(x.detail)}</small></div><span class="status ${x.status === 'iptal' ? 'no' : 'ok'}">${esc(x.status)}</span></div>`).join('')}</div>` : T.empty('wrench', 'Servis kaydı yok', 'Bu araç için aldığın servis, yıkama ve ekspertiz randevuları burada listelenir.', `<a class="btn btn-primary" href="servis.html?plate=${encodeURIComponent(v.plate || '')}">Servis randevusu al</a>`); }
@@ -73,7 +180,7 @@ P.garaj = () => {
       $$('[data-dfuel]').forEach(b => b.onclick = () => { T.Store.remove('fuellog', b.dataset.dfuel); draw(); });
       $$('[data-ddoc]').forEach(b => b.onclick = async () => { if (await T.confirm('Belgeyi sil', 'Bu belge silinecek.', 'Sil', true)) { T.Store.remove('docs', b.dataset.ddoc); draw(); } });
     };
-    $('#gt').onclick = e => { const b = e.target.closest('[data-gt]'); if (b) tab(b.dataset.gt); }; tab('fuel');
+    $('#gt').onclick = e => { const b = e.target.closest('[data-gt]'); if (b) tab(b.dataset.gt); }; tab('log');
     $$('[data-sel]').forEach(b => b.onclick = () => { T.Store.set('garageSel', b.dataset.sel); draw(); });
     $('#addv').onclick = () => openForm();
     $$('[data-a]').forEach(b => b.onclick = async () => {
@@ -81,11 +188,16 @@ P.garaj = () => {
       if (a === 'edit') return openForm(v);
       if (a === 'del') { if (await T.confirm('Aracı sil', `${vName(v)} garajından ve tüm yakıt/belge kayıtlarıyla birlikte silinecek.`, 'Sil', true)) { T.Store.remove('garage', v.id); T.Store.list('fuellog').filter(f => f.vehicleId === v.id).forEach(f => T.Store.remove('fuellog', f.id)); draw(); } return; }
       if (a === 'km') { const d = T.modal('Kilometre güncelle', `<form class="stack">${T.field('km', 'Güncel km', { type: 'number', val: v.km, attrs: `min="${v.km}"` })}<button class="btn btn-primary">Kaydet</button></form>`); d.querySelector('form').onsubmit = e => { e.preventDefault(); if (!T.validate(e.target)) return; const km = +e.target.km.value; T.Store.update('garage', v.id, { km, kmLog: [...(v.kmLog || []), { date: todayISO(), km }] }); d.close(); if (v.bakimKm && km >= v.bakimKm - 1000) T.notify('Bakım kilometresine yaklaştın', `${vName(v)}: ${num(v.bakimKm - km)} km kaldı`, 'servis.html'); draw(); }; }
-      if (a === 'fuel') { const d = T.modal('Yakıt dolumu ekle', `<form class="stack"><div class="form-grid">${T.field('date', 'Tarih', { type: 'date', val: todayISO() })}${T.field('km', 'Kilometre', { type: 'number', val: v.km, attrs: 'min="0"' })}${T.field('liters', v.fuel === 'Elektrik' ? 'Şarj (kWh)' : 'Litre', { type: 'number', attrs: 'min="0.1" step="0.01"' })}${T.field('total', 'Ödenen tutar (₺)', { type: 'number', attrs: 'min="1" step="0.01"' })}${T.field('station', 'İstasyon', { req: false, attrs: 'placeholder="Örn. Opet Maslak"' })}</div><label class="check"><input type="checkbox" name="full" value="1" checked> Depoyu fulledim (tüketim hesabı için)</label><button class="btn btn-primary">Kaydet</button></form>`);
+      if (a === 'log') return vlogForm(v, 'yakit', draw);
+      if (a === 'svc') return vlogForm(v, 'servis', draw);
+      if (a === 'tyre') return vlogForm(v, 'lastik', draw);
+      if (a === 'fuel') return vlogForm(v, 'yakit', draw);
+      if (a === 'fuel-old') { const d = T.modal('Yakıt dolumu ekle', `<form class="stack"><div class="form-grid">${T.field('date', 'Tarih', { type: 'date', val: todayISO() })}${T.field('km', 'Kilometre', { type: 'number', val: v.km, attrs: 'min="0"' })}${T.field('liters', v.fuel === 'Elektrik' ? 'Şarj (kWh)' : 'Litre', { type: 'number', attrs: 'min="0.1" step="0.01"' })}${T.field('total', 'Ödenen tutar (₺)', { type: 'number', attrs: 'min="1" step="0.01"' })}${T.field('station', 'İstasyon', { req: false, attrs: 'placeholder="Örn. Opet Maslak"' })}</div><label class="check"><input type="checkbox" name="full" value="1" checked> Depoyu fulledim (tüketim hesabı için)</label><button class="btn btn-primary">Kaydet</button></form>`);
         d.querySelector('form').onsubmit = async e => { e.preventDefault(); if (!T.validate(e.target)) return; const x = formData(e.target); await T.API.create('fuellog', { vehicleId: v.id, date: x.date, km: +x.km, liters: +x.liters, total: +x.total, station: x.station, full: !!x.full });
           await T.API.create('expenses', { cat: 'Yakıt', amount: +x.total, date: x.date, vehicle: vName(v), note: `${x.liters} ${v.fuel === 'Elektrik' ? 'kWh' : 'L'}${x.station ? ' · ' + x.station : ''}` });
           if (+x.km > v.km) T.Store.update('garage', v.id, { km: +x.km, kmLog: [...(v.kmLog || []), { date: x.date, km: +x.km }] }); T.addPoints(10, 'Yakıt kaydı'); d.close(); T.toast('Dolum kaydedildi · +10 puan'); draw(); }; }
-      if (a === 'exp') { const d = T.modal('Gider ekle', `<form class="stack"><div class="form-grid">${T.field('cat', 'Kategori', { opts: ['Bakım & onarım', 'Sigorta & kasko', 'Vergi & harç', 'Otopark & otoyol', 'Yıkama & bakım', 'Lastik', 'Diğer'] })}${T.field('amount', 'Tutar (₺)', { type: 'number', attrs: 'min="1" step="0.01"' })}${T.field('date', 'Tarih', { type: 'date', val: todayISO() })}${T.field('note', 'Açıklama', { req: false })}</div><button class="btn btn-primary">Kaydet</button></form>`);
+      if (a === 'exp') return vlogForm(v, 'servis', draw);
+      if (a === 'exp-old') { const d = T.modal('Gider ekle', `<form class="stack"><div class="form-grid">${T.field('cat', 'Kategori', { opts: ['Bakım & onarım', 'Sigorta & kasko', 'Vergi & harç', 'Otopark & otoyol', 'Yıkama & bakım', 'Lastik', 'Diğer'] })}${T.field('amount', 'Tutar (₺)', { type: 'number', attrs: 'min="1" step="0.01"' })}${T.field('date', 'Tarih', { type: 'date', val: todayISO() })}${T.field('note', 'Açıklama', { req: false })}</div><button class="btn btn-primary">Kaydet</button></form>`);
         d.querySelector('form').onsubmit = async e => { e.preventDefault(); if (!T.validate(e.target)) return; await T.API.create('expenses', { ...formData(e.target), amount: +e.target.amount.value, vehicle: vName(v) }); d.close(); T.toast('Gider kaydedildi'); draw(); }; }
       if (a === 'doc') { const d = T.modal('Belge ekle', `<form class="stack">${T.field('name', 'Belge adı', { opts: ['Ruhsat', 'Trafik poliçesi', 'Kasko poliçesi', 'Muayene raporu', 'Servis faturası', 'Ekspertiz raporu', 'Diğer'] })}<div class="field"><label>Fotoğraf / tarama</label><input type="file" name="f" accept="image/*" required></div><button class="btn btn-primary">Kaydet</button></form>`);
         d.querySelector('form').onsubmit = async e => { e.preventDefault(); if (!T.validate(e.target)) return; try { const data = await T.shrink(e.target.f.files[0], 1400, .75); await T.API.create('docs', { vehicleId: v.id, name: e.target.name.value, data }); d.close(); T.toast('Belge kaydedildi'); draw(); tab('doc'); } catch { T.toast('Dosya kaydedilemedi (cihaz depolaması dolu olabilir)', { err: true }); } }; }

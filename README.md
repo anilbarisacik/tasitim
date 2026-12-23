@@ -2,6 +2,14 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V26.2: araç günlüğü
+
+- Garajda tek kayıt sistemi: yakıt, servis ve bakım, lastik, yıkama, muayene, parça, sigorta, otopark ve otoyol, vergi ve ceza. Her kayıtta yer (istasyon, servis, lastikçi), işlem, km, tutar ve not tutulur.
+- "Yakınımdakileri göster" ile konumdaki istasyon, servis, lastikçi ve yıkamacılar OpenStreetMap'ten seçilir; daha önce gidilen yerler hatırlanır.
+- Taşıtım üzerinden alınan randevular günlüğe kendiliğinden düşer. Eski yakıt ve gider kayıtları da günlükte görünür.
+- "Gittiğim yerler": en çok gidilen istasyon, son servis, lastiklerin durumu ve saklandığı yer, her yer için gidiş sayısı ve toplam harcama.
+- Günlük CSV olarak indirilebilir.
+
 ## V26.1: banka teklifleri
 
 - Finansman sayfasında 14 bankanın (kamu, özel, katılım) taşıt kredisi karşılaştırması: kullanıcının bankadan aldığı aylık oranla taksit, toplam ödeme ve en uygun teklif; oranlar cihazda saklanır. Bağlantılar bankaların resmî sitelerine gider.
