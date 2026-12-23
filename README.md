@@ -2,6 +2,11 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V25.4: canlıda gerçek veriyle düzeltmeler
+
+- Otopark: katlı otoparklar doğru etiketleniyor; az boş yer kalan otoparklarda "Az yer" etiketi; belediye verisindeki Türkçe karaktersiz adlar düzeltildi.
+- Kiralama: özet paneli ekrana sığar; toplam ve "Rezervasyonu tamamla" düğmesi kaydırırken hep görünür, karşılaştırma çubuğuyla çakışmaz.
+
 ## V25.2: canlı otopark verisi
 
 - Otopark sayfasında İzmir Büyükşehir Belediyesi açık verisinden (openapi.izmir.bel.tr, CC BY 4.0) sensörlü otoparkların anlık boş yer sayısı, çalışma saatleri ve yol tarifi. Yanıt 2 dakika önbellekte tutulur; servis yanıt vermezse açıklama ve yeniden dene düğmesi çıkar.
