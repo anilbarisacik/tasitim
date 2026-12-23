@@ -1686,3 +1686,4 @@ img.ok~.trp-ov{opacity:1}
 @media (prefers-reduced-motion:reduce){.izp-load .spin{animation:none}}
 /* V25.4: kiralama özeti ekrana sığar */
 @media (min-width:981px){.rent-sum{max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain}.rent-sum #rq-book>.btn-accent{position:sticky;bottom:0;box-shadow:0 -10px 16px 6px var(--card,#fff)}}
+@media (min-width:981px){body:has(.cmp-bar) .rent-sum{max-height:calc(100vh - 190px)}}
