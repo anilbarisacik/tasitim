@@ -225,7 +225,7 @@ T.ext = (() => {
   }
 
   /* TCMB EVDS — isteğe bağlı (kullanıcının kendi API anahtarıyla). Varsayılan seri: taşıt kredisi faiz oranı */
-  async function evds(series = 'TP.KTF12') {
+  async function evds(series = 'TP.KTF11') {
     const key = T.Store.get('evdsKey'); if (!key) throw new Error('EVDS anahtarı girilmedi');
     const d = n => { const x = new Date(Date.now() - n * 864e5); return `${String(x.getDate()).padStart(2, '0')}-${String(x.getMonth() + 1).padStart(2, '0')}-${x.getFullYear()}`; };
     const j = await getJSON(`https://evds2.tcmb.gov.tr/service/evds/series=${series}&startDate=${d(120)}&endDate=${d(0)}&type=json`, { ttl: 6 * 3600e3, opts: { headers: { key } } });

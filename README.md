@@ -2,6 +2,13 @@
 
 Taşıtına dair her şey tek platformda. Kullanıcı aracını alır, satar, değerletir, kredisini hesaplar, sigortalar; ardından aracını garajına kaydedip muayeneden yakıt tüketimine kadar her şeyi takip eder.
 
+## V26.1: banka teklifleri
+
+- Finansman sayfasında 14 bankanın (kamu, özel, katılım) taşıt kredisi karşılaştırması: kullanıcının bankadan aldığı aylık oranla taksit, toplam ödeme ve en uygun teklif; oranlar cihazda saklanır. Bağlantılar bankaların resmî sitelerine gider.
+- Kredi sayfasına kampanyalar bölümü (Taşıtım kuponları ve puanlar).
+- Banka anlaşması için hazır giriş: `T.OFFERS_URL` bir sunucu adresine ayarlanınca bankaların oran ve kampanyaları otomatik dolar (biçim `pages-svc1.js` içinde).
+- Düzeltme: TCMB EVDS taşıt kredisi serisi TP.KTF12 (konut) yerine TP.KTF11 (taşıt).
+
 ## V26: 1000 ilan
 
 - Katalog 1000 ilana tamamlandı: 55 fotoğraflı modelden sabit tohumlu üretici ile yıl, km, fiyat, şehir (40 il), satıcı ve hasar bilgisi değişen ilanlar (`photos-v25.js` sonu). Üretilen ilanlar `arac.html?id=` ile açılır.

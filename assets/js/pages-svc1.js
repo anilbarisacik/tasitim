@@ -289,7 +289,7 @@ P.finansman = () => {
     ${T.field('term', 'Vade', { opts: [6, 12, 18, 24, 36, 48].map(x => [x, x + ' ay']), val: qs('term') || 24 })}${T.field('rate', 'Aylık akdi faiz (%)', { type: 'number', val: qs('rate') || 3.49, attrs: 'min="0" max="15" step="0.01"', hint: '<span id="evds-h">Bankanın teklifindeki oranı gir.</span>' })}
     ${T.field('kkdf', 'KKDF (%)', { type: 'number', val: 15, attrs: 'min="0" max="50" step="0.5"' })}${T.field('bsmv', 'BSMV (%)', { type: 'number', val: 15, attrs: 'min="0" max="50" step="0.5"' })}${T.field('fee', 'Dosya masrafı (₺)', { type: 'number', val: 0, attrs: 'min="0"', req: false })}${T.field('cur', 'Gösterim', { opts: [['TRY', 'Türk lirası'], ['EUR', 'Euro karşılığı'], ['USD', 'Dolar karşılığı']] })}</div>
     <p class="tiny">Vergi oranları bireysel krediler içindir; güncel oranları ve kredi limitlerini bankanla teyit et.</p>
-    <button class="btn btn-accent btn-lg">${ic('coins')} Hesapla</button></form></div><div id="lo" class="stack"></div></div><div class="card" id="plan" hidden></div>`);
+    <button class="btn btn-accent btn-lg">${ic('coins')} Hesapla</button></form></div><div id="lo" class="stack"></div></div><div class="card" id="plan" hidden></div><section class="bk" id="bank-offers"></section><section class="bk" id="loan-camps"></section>`);
   let rates = null;
   T.ext.fx().then(r => { rates = r; $('#fx').innerHTML = [['Dolar', r.USD, r.change?.USD], ['Euro', r.EUR, r.change?.EUR], ['Sterlin', r.GBP], ['Gram altın', r.GOLD]].map(([n, v, ch]) => `<div class="kpi"><span>${n}</span><b>${v > 0 ? v.toLocaleString('tr-TR', { maximumFractionDigits: n === 'Gram altın' ? 0 : 4 }) + ' ₺' : '—'}</b><small>${ch && !isNaN(ch) ? `<span style="color:${ch >= 0 ? 'var(--green)' : 'var(--red)'}">%${ch.toFixed(2)}</span> · ` : ''}${esc(r.src)}</small></div>`).join(''); calc(); }).catch(() => { $('#fx').innerHTML = `<div class="kpi" style="grid-column:1/-1"><span>Döviz kurları</span><b style="font-size:16px">Kur servislerine ulaşılamadı</b></div>`; });
   T.ext.evds().then(r => { $('#evds-h').innerHTML = `TCMB EVDS taşıt kredisi (yıllık %${r.value.toFixed(2)}, ${esc(r.date)}) ≈ aylık %${(r.value / 12).toFixed(2)} <button type="button" class="link" id="use-evds">kullan</button>`; $('#use-evds').onclick = () => { $('[name=rate]').value = (r.value / 12).toFixed(2); calc(); }; }).catch(e => { if (T.Store.get('evdsKey')) $('#evds-h').textContent = 'EVDS verisi alınamadı: ' + e.message; else $('#evds-h').innerHTML = 'Bankanın teklifindeki oranı gir. <a class="link" href="hesap.html#ayarlar">TCMB EVDS’yi bağla</a>'; });
@@ -302,6 +302,7 @@ P.finansman = () => {
     const ltv = principal / +v.price * 100;
     $('#lo').innerHTML = `<div class="result"><span class="small" style="color:#c9d5e3">Aylık taksit</span><span class="big">${cv(pay)}</span><dl><dt>Kredi tutarı</dt><dd>${cv(principal)}</dd><dt>Toplam geri ödeme</dt><dd>${cv(total)}</dd><dt>Toplam faiz + vergi</dt><dd>${cv(total - principal)}</dd><dt>Efektif aylık maliyet</dt><dd>%${(r * 100).toFixed(2)}</dd><dt>Kredi / araç değeri</dt><dd>%${ltv.toFixed(0)}</dd></dl><div class="form-actions mt"><button class="btn btn-light" id="apply">${ic('doc')} Ön başvuru oluştur</button><button class="btn btn-glass" id="show-plan">Ödeme planı</button></div></div>
       ${principal <= 0 ? T.note('Peşinat araç fiyatına eşit veya fazla; krediye gerek yok.') : ''}`;
+    T.drawBanks(principal, n, v);
     $('#apply').onclick = async () => { if (!await T.requireAuth('Ön başvuru hesabına kaydedilir.')) return; await T.book('kredi', 'Taşıt kredisi ön başvurusu', `${tl(principal)} · ${n} ay · %${v.rate}`, { status: 'beklemede', price: Math.round(pay) }); T.toast('Ön başvurun kaydedildi. Bankalara iletmek için ödeme planını indirebilirsin.', { href: 'hesap.html#islemler' }); };
     $('#show-plan').onclick = () => {
       let bal = principal; const rows = []; for (let i = 1; i <= n; i++) { const it = bal * +v.rate / 100, tax = it * (+v.kkdf + +v.bsmv) / 100, pr = pay - it - tax; bal = Math.max(0, bal - pr); rows.push([i, pay, pr, it, tax, bal]); }
@@ -312,6 +313,70 @@ P.finansman = () => {
     };
   }
   f.addEventListener('input', debounce(calc, 150)); f.onsubmit = e => { e.preventDefault(); if (T.validate(f)) calc(); }; calc();
+};
+
+
+/* =================== BANKA TEKLİFLERİ =================== */
+T.BANKS = [
+  { id: 'ziraat', name: 'Ziraat Bankası', kind: 'Kamu', site: 'https://www.ziraatbank.com.tr' },
+  { id: 'vakif', name: 'VakıfBank', kind: 'Kamu', site: 'https://www.vakifbank.com.tr' },
+  { id: 'halk', name: 'Halkbank', kind: 'Kamu', site: 'https://www.halkbank.com.tr' },
+  { id: 'is', name: 'İş Bankası', kind: 'Özel', site: 'https://www.isbank.com.tr', loan: 'https://www.isbank.com.tr/TR/bireysel/krediler/tasit-kredisi/Sayfalar/tasit-kredisi.aspx' },
+  { id: 'garanti', name: 'Garanti BBVA', kind: 'Özel', site: 'https://www.garantibbva.com.tr', loan: 'https://www.garantibbva.com.tr/krediler/tasit-kredisi' },
+  { id: 'akbank', name: 'Akbank', kind: 'Özel', site: 'https://www.akbank.com', camp: 'https://www.akbank.com/kampanyalar' },
+  { id: 'yapikredi', name: 'Yapı Kredi', kind: 'Özel', site: 'https://www.yapikredi.com.tr' },
+  { id: 'qnb', name: 'QNB', kind: 'Özel', site: 'https://www.qnb.com.tr' },
+  { id: 'deniz', name: 'DenizBank', kind: 'Özel', site: 'https://www.denizbank.com' },
+  { id: 'teb', name: 'TEB', kind: 'Özel', site: 'https://www.teb.com.tr' },
+  { id: 'ing', name: 'ING', kind: 'Özel', site: 'https://www.ing.com.tr' },
+  { id: 'kuveyt', name: 'Kuveyt Türk', kind: 'Katılım', site: 'https://www.kuveytturk.com.tr' },
+  { id: 'tfkb', name: 'Türkiye Finans', kind: 'Katılım', site: 'https://www.turkiyefinans.com.tr' },
+  { id: 'albaraka', name: 'Albaraka Türk', kind: 'Katılım', site: 'https://www.albaraka.com.tr' }
+];
+/* Banka anlaşması yapıldığında: T.OFFERS_URL bir sunucu adresine ayarlanır; yanıt
+   [{ bank:'garanti', rate:3.39, minTerm:12, maxTerm:48, minAmount:50000, maxAmount:2000000, fee:0, campaign:'…', url:'…', updatedAt:'2026-12-23' }] biçiminde olmalıdır. */
+T.OFFERS_URL = '';
+T._offers = null;
+T.loadOffers = async () => {
+  if (!T.OFFERS_URL) return [];
+  if (T._offers) return T._offers;
+  try { const r = await fetch(T.OFFERS_URL); T._offers = r.ok ? await r.json() : []; } catch (e) { T._offers = []; }
+  return T._offers;
+};
+T.drawBanks = async (principal, n, v) => {
+  const box = document.getElementById('bank-offers'); if (!box) return;
+  const kk = 1 + ((+v.kkdf || 0) + (+v.bsmv || 0)) / 100;
+  const pay = rate => { const r = rate / 100 * kk; return r ? principal * r / (1 - (1 + r) ** -n) : principal / n; };
+  const mine = T.Store.get('bankRates') || {};
+  const api = await T.loadOffers();
+  const rows = T.BANKS.map(b => { const o = api.find(x => x.bank === b.id); const rate = o ? +o.rate : (mine[b.id] != null && mine[b.id] !== '' ? +mine[b.id] : null); return { b, o, rate, pay: rate != null && principal > 0 ? pay(rate) : null }; });
+  const priced = rows.filter(r => r.pay != null).sort((a, b) => a.pay - b.pay);
+  const best = priced[0];
+  const order = [...priced, ...rows.filter(r => r.pay == null)];
+  const fmt = x => tl(Math.round(x));
+  box.innerHTML = `<div class="bk-h"><div><h2>Bankaların taşıt kredisi teklifleri</h2><p class="muted">${principal > 0 ? `${fmt(principal)} kredi, ${n} ay vade için. ` : ''}Bankanın sitesindeki aylık faiz oranını yaz; taksit, toplam ödeme ve en uygun teklif anında hesaplanır. Yazdığın oranlar bu cihazda saklanır.</p></div>${priced.length ? `<button type="button" class="btn btn-ghost btn-sm" id="bk-clear">Oranları temizle</button>` : ''}</div>
+    ${best ? `<div class="bk-best">${ic('check')}<span><b>${esc(best.b.name)}</b> en uygun: aylık ${fmt(best.pay)}, toplam ${fmt(best.pay * n + (+v.fee || 0))}${priced.length > 1 ? ` · en pahalı teklife göre ${fmt((priced[priced.length - 1].pay - best.pay) * n)} daha az` : ''}</span></div>` : ''}
+    <div class="bk-list">${order.map(({ b, o, rate, pay: p }) => `<div class="bk-row ${best && b === best.b ? 'on' : ''}">
+      <div class="bk-name"><span class="bk-ini" aria-hidden="true">${esc(b.name.slice(0, 1))}</span><span><b>${esc(b.name)}</b><small class="muted">${b.kind === 'Katılım' ? 'Katılım bankası · kâr payı' : b.kind === 'Kamu' ? 'Kamu bankası' : 'Özel banka'}${o && o.updatedAt ? ' · ' + esc(o.updatedAt) : ''}</small></span></div>
+      <label class="bk-rate"><span class="sr-only">${esc(b.name)} aylık faiz oranı</span><span class="bk-pct">%</span><input class="input" type="number" inputmode="decimal" min="0" max="15" step="0.01" placeholder="Aylık oran" data-bank="${b.id}" value="${rate != null ? rate : ''}" ${o ? 'readonly' : ''}></label>
+      <div class="bk-pay">${p != null ? `<b>${fmt(p)}</b><small class="muted">aylık · toplam ${fmt(p * n + (+v.fee || 0))}</small>` : `<small class="muted">Oran girilmedi</small>`}</div>
+      <div class="bk-links"><a class="btn btn-outline btn-sm" href="${esc(o?.url || b.loan || b.site)}" target="_blank" rel="noopener">${b.loan || o?.url ? 'Taşıt kredisi' : 'Bankanın sitesi'}</a>${b.camp ? `<a class="btn btn-ghost btn-sm" href="${esc(b.camp)}" target="_blank" rel="noopener">Kampanyalar</a>` : ''}</div>
+      ${o && o.campaign ? `<p class="bk-camp">${ic('tag')} ${esc(o.campaign)}</p>` : ''}</div>`).join('')}</div>
+    <p class="tiny muted">Oranlar kişiye, vadeye ve tutara göre değişir; kesin teklifi banka verir. Taşıtım bir banka değildir ve kredi vermez.</p>`;
+  box.querySelectorAll('[data-bank]').forEach(inp => inp.addEventListener('change', () => { const all = T.Store.get('bankRates') || {}; all[inp.dataset.bank] = inp.value === '' ? '' : Math.max(0, Math.min(15, +inp.value)); T.Store.set('bankRates', all); T.drawBanks(principal, n, v); }));
+  const clr = document.getElementById('bk-clear'); if (clr) clr.onclick = () => { T.Store.set('bankRates', {}); T.drawBanks(principal, n, v); };
+  T.drawLoanCamps();
+};
+T.drawLoanCamps = () => {
+  const box = document.getElementById('loan-camps'); if (!box || box.dataset.done) return; box.dataset.done = 1;
+  const items = [
+    ['shield', 'Ekspertizde %10', 'Krediyle alacağın aracı kontrol ettir. EKSPERTIZ10 kuponu kapsamlı ve premium pakette geçerli.', 'ekspertiz.html', 'Ekspertiz randevusu'],
+    ['umbrella', 'Kasko teklifini karşılaştır', 'Bankalar taşıt kredisinde çoğunlukla kasko ister. Üç teminat seviyesini yan yana gör.', 'sigorta.html', 'Kasko teklifleri'],
+    ['wallet', 'Hoş geldin indirimi', 'İlk hesabını açınca tüm Taşıtım hizmetlerinde %15 indirim kuponu (HOSGELDIN).', 'cuzdan.html', 'Cüzdana git'],
+    ['coins', 'Her işlemde puan', 'Kredi ön başvurusu dahil Taşıtım üzerinden yaptığın işlemler puan kazandırır.', 'cuzdan.html', 'Puanlarım']
+  ];
+  box.innerHTML = `<h2>Kampanyalar</h2><div class="bk-camps">${items.map(([i, t, d, h, a]) => `<a class="bk-cp" href="${h}"><span class="svc-ico">${ic(i)}</span><b>${t}</b><p>${d}</p><span class="link">${a}</span></a>`).join('')}</div>
+    <p class="tiny muted mt">Bankaların kendi taşıt kredisi kampanyaları için yukarıdaki listeden bankanın sitesine git.</p>`;
 };
 
 /* =================== SİGORTA =================== */

@@ -1688,3 +1688,20 @@ img.ok~.trp-ov{opacity:1}
 @media (min-width:981px){.rent-sum{max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain}.rent-sum #rq-book>.btn-accent{position:sticky;bottom:0;box-shadow:0 -10px 16px 6px var(--card,#fff)}}
 @media (min-width:981px){body:has(.cmp-bar) .rent-sum{max-height:calc(100vh - 190px)}}
 @media (min-width:981px){.rent-sum #rq-total{position:sticky;bottom:64px;background:var(--card,#fff);padding-top:10px;z-index:1}.rent-sum #rq-book>.btn-accent{z-index:1}.rent-sum #rq-book>.tiny{margin-top:0}}
+/* V26.1: banka teklifleri ve kampanyalar */
+.bk{margin-top:32px}.bk h2{margin:0 0 6px;font-size:24px}
+.bk-h{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:14px}.bk-h p{margin:0;max-width:70ch}
+.bk-best{display:flex;gap:10px;align-items:center;padding:12px 16px;border-radius:14px;background:#E8F7EF;color:#065F46;margin-bottom:12px;font-size:15px}.bk-best svg{width:20px;height:20px;flex:none}
+.bk-list{display:grid;gap:8px}
+.bk-row{display:grid;grid-template-columns:minmax(190px,1.3fr) 150px minmax(170px,1fr) 250px;gap:14px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff)}
+.bk-row.on{border-color:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.12)}
+.bk-name{display:flex;gap:12px;align-items:center}.bk-name small{display:block;font-size:12.5px}
+.bk-ini{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--surface-2,#F1F3F7);color:var(--ink);flex:none}
+.bk-rate{position:relative;display:block}.bk-rate .input{height:42px;padding-left:28px;width:100%}.bk-pct{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700;pointer-events:none}
+.bk-pay b{display:block;font-size:17px}.bk-pay small{font-size:12.5px}
+.bk-links{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.bk-camp{grid-column:1/-1;margin:0;font-size:13.5px;color:#9A3412;display:flex;gap:6px;align-items:center}.bk-camp svg{width:16px;height:16px}
+.bk-camps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.bk-cp{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card,#fff);color:var(--ink);text-decoration:none;transition:border-color .15s}.bk-cp:hover{border-color:#2B3CFF}.bk-cp p{margin:0;font-size:14px;color:var(--muted);flex:1}.bk-cp .link{font-weight:700;font-size:14px}
+@media (max-width:980px){.bk-row{grid-template-columns:1fr 140px}.bk-pay{grid-column:1}.bk-links{grid-column:2;justify-content:flex-end}.bk-camps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.bk-row{grid-template-columns:1fr}.bk-pay,.bk-links{grid-column:1}.bk-links{justify-content:flex-start}.bk-camps{grid-template-columns:1fr}.bk-h{flex-direction:column}}
