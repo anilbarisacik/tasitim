@@ -112,7 +112,7 @@ T.pages.index = () => {
     <div class="head14"><div><h2>Satılık araçlar</h2><p class="lead14">${num(cars.length)} ilan, ${new Set(cars.map(c => c.brand)).size} marka, ${new Set(cars.map(c => c.city)).size} şehir.</p></div><a class="btn btn-outline" href="araclar.html">Tüm ilanlar</a></div>
     <div class="lst-chips home-chips" role="group" aria-label="İlanları süz">${[['all', 'Öne çıkanlar'], ['suv', 'SUV'], ['green', 'Elektrikli ve hibrit'], ['cheap', '1,5 milyon ₺ altı'], ['new', '2023 ve sonrası'], ['select', 'Taşıtım Select']].map(([k, t], i) => `<button type="button" data-hc="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div>
     <div class="rail" id="home-rail"></div>
-    <div class="brandgrid">${Object.entries(cars.reduce((m, c) => (m[c.brand] = (m[c.brand] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr')).map(([b, n]) => `<a href="araclar.html?brand=${encodeURIComponent(b)}"><b>${esc(b)}</b><small>${n} ilan</small></a>`).join('')}</div>
+    <div class="brandgrid">${Object.entries(cars.reduce((m, c) => (m[c.brand] = (m[c.brand] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr')).map(([b, n]) => `<a href="araclar.html?brand=${encodeURIComponent(b)}"><b>${esc(b === "Mercedes-Benz" ? "Mercedes" : b)}</b><small>${num(n)} ilan</small></a>`).join('')}</div>
   </div></section>
 
   <section class="s14 story"><div class="wrap story-grid">
@@ -175,7 +175,8 @@ T.pages.index = () => {
     if (r.GOLD > 0) it.push(`<span><b>Gram altın</b><i>Satış</i>₺${num(Math.round(r.GOLD))}</span>`);
     if (!it.length) throw 0;
     $('#ticker .tick-in').innerHTML = it.join('') + it.join('');
-  }).catch(() => { $('#ticker').classList.add('offline'); $('#ticker .tick-in').innerHTML='<span><b>Kur bilgisi geçici olarak alınamadı.</b> <a class="link" href="finansman.html">Finansman araçlarına git</a></span>'; });
+    try { localStorage.setItem('tasitim.fxLast', JSON.stringify({ h: it.join(''), t: Date.now() })); } catch {}
+  }).catch(() => { let l = null; try { l = JSON.parse(localStorage.getItem('tasitim.fxLast')); } catch {} if (l && l.h && Date.now() - l.t < 7 * 864e5) { $('#ticker .tick-in').innerHTML = l.h + l.h; return; } $('#ticker').style.visibility = 'hidden'; });
 
   /* kampanya kaydırma */
   $('.arrows').onclick = e => { const b = e.target.closest('[data-cp]'); if (!b) return; const el = $('#cps'); el.scrollBy({ left: +b.dataset.cp * (el.querySelector('.cp').offsetWidth + 20), behavior: 'smooth' }); };
@@ -298,7 +299,7 @@ T.pages.arac = () => {
         <div class="v25-mobile-summary"><div><small>${esc(c.city)}</small><b>${esc(T.carName(c))}</b><strong>${tl(c.price)}</strong></div><a class="btn btn-outline btn-sm" href="#listing-actions">İlan bilgileri ${ic('right')}</a></div>
         <div class="thumbs" id="thumbs"></div>
         <div class="keyfacts">${[['calendar', 'Model yılı', c.year], ['route', 'Kilometre', num(c.km) + ' km'], ['fuel', 'Yakıt', c.fuel], ['gear', 'Vites', c.gear], ['bolt', 'Güç', c.hp ? c.hp + ' hp' : '—']].map(([i, k, v]) => `<div>${ic(i)}<span><small>${k}</small><b>${esc(v)}</b></span></div>`).join('')}</div>
-        <div class="card"><div class="card-head"><h3>Özellikler</h3><span class="tiny">İlan no: ${esc(String(c.id).toUpperCase())}</span></div>
+        <div class="card"><div class="card-head"><h3>Özellikler</h3><span class="tiny">İlan no: ${T.listingNo(c)}</span></div>
           <div class="specs">${[['Marka', c.brand], ['Model', c.model], ['Donanım', c.trim || '—'], ['Model yılı', c.year], ['Kilometre', num(c.km) + ' km'], ['Yakıt', c.fuel], ['Vites', c.gear], ['Kasa', c.body || '—'], ['Renk', c.color || '—'], ['Motor', c.engine || '—'], ['Güç', c.hp ? c.hp + ' hp' : '—'], ['Şehir', c.city]].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div></div>
         ${c.features?.length ? `<div class="card"><h3>Donanım</h3><div class="features mt">${c.features.map(x => `<span class="badge">${ic('check')} ${esc(x)}</span>`).join('')}</div></div>` : ''}
         <div class="card"><div class="card-head"><h3>Boya, değişen ve hasar</h3><span class="badge ${c.tramer ? 'amber' : 'green'}">${c.tramer == null ? 'Bilgi yok' : c.tramer ? 'Hasar kaydı: ' + tl(c.tramer) : 'Hasar kaydı yok'}</span></div>

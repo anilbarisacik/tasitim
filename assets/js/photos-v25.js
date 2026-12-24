@@ -1160,8 +1160,12 @@ T.CARS.forEach(c => {
   });
 
   const need = TOTAL - T.CARS.length;
+  const BW = { Renault: 15, Fiat: 13, Toyota: 9, Volkswagen: 9, Hyundai: 8, Peugeot: 7, Opel: 6, 'Citroën': 5, Dacia: 5, Ford: 5, Togg: 4.5, BYD: 3.5, Chery: 3, Skoda: 3.2, 'Mercedes-Benz': 3, BMW: 3, Audi: 2.6, Kia: 2.4, Nissan: 2, Honda: 2.2, Tesla: 1.6, SEAT: 1.4, Volvo: 1.2, Jaecoo: 1.3, 'Land Rover': 0.6, Chevrolet: 0.5 };
+  const perBrand = {}; bases.forEach(c => perBrand[c.brand] = (perBrand[c.brand] || 0) + 1);
+  const cum = []; let acc = 0; bases.forEach((c, k) => { acc += (BW[c.brand] || 1) / perBrand[c.brand] * (0.75 + ((k * 7919) % 50) / 100); cum.push(acc); });
+  const pickBase = i => { const r = ((i + 1) * 0.6180339887498949 % 1) * acc; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < r) lo = m + 1; else hi = m; } return bases[lo]; };
   for (let i = 0; i < need && bases.length; i++) {
-    const b = bases[i % bases.length];
+    const b = pickBase(i);
     const year = Math.min(NOW, Math.max(b.year - 2, Math.min(b.year + 2, b.year + Math.round(between(-2, 2)))));
     const age = Math.max(0, NOW - year);
     const km = Math.max(year >= NOW ? 50 : 900, round(Math.max(0.4, age) * between(9000, 21000) + between(-2000, 4000), 100));

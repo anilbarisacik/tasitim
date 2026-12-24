@@ -529,3 +529,4 @@ T.book = async (type, title, detail, extra = {}) => {
   if (extra.price && extra.status !== 'beklemede') { const p = Math.round(extra.price / 20); T.addPoints(p, title); }
   return b;
 };
+T.listingNo = c => { let h = 2166136261; for (const ch of String(c.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return String(1040000000 + ((h >>> 0) % 59000000)); };

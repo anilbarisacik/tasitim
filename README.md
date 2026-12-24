@@ -244,3 +244,9 @@ manifest.webmanifest, sw.js                PWA ve çevrimdışı önbellek
 ## V26.7.1
 - Fotoğrafların altındaki yazar/lisans satırı, fare üstü ipucu ve ana sayfadaki kaynak notu kaldırıldı; lisanslar Veri kaynakları sayfasında.
 - Alt bilgi ve SSS: "Katalog ilanları tanıtım amaçlıdır."
+
+## V26.8
+- İlanlar Türkiye pazar payına göre dağıtıldı (Renault 1.139, Fiat 1.064 … Chevrolet 38).
+- Sayısal ilan numarası (10 haneli).
+- Kur servisi yanıt vermezse son bilinen kurlar, yoksa şerit gizlenir.
+- Marka kutularında Mercedes kısaltması ve binlik ayraç.
