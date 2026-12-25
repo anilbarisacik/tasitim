@@ -250,3 +250,8 @@ manifest.webmanifest, sw.js                PWA ve çevrimdışı önbellek
 - Sayısal ilan numarası (10 haneli).
 - Kur servisi yanıt vermezse son bilinen kurlar, yoksa şerit gizlenir.
 - Marka kutularında Mercedes kısaltması ve binlik ayraç.
+
+## V26.8.1
+- Kur servisleri yanıt vermezse son 7 gündeki kurlar gösterilir (tüm sayfalar).
+- Telefonda banka listesi kompakt; oran kutusu "örn. 3,49".
+- Hasarlı araçlarda varsayılan "Önerilen" sıralama: hasar türleri karışık.

@@ -656,7 +656,7 @@ T.pages['404'] = () => simple('Sayfa bulunamadı', 'Aradığın sayfa taşınmı
         ${T.field('brand', 'Marka', { opts: [['', 'Tüm markalar'], ...brands], val: P.get('brand') || '', req: false })}
         ${T.field('city', 'Şehir', { opts: [['', 'Tüm şehirler'], ...cities], val: P.get('city') || '', req: false })}
         ${T.field('runs', 'Yürür durumu', { opts: [['', 'Hepsi'], ['1', 'Yürür'], ['0', 'Yürümez']], val: P.get('runs') || '', req: false })}
-        ${T.field('sort', 'Sırala', { opts: [['d', 'En büyük fark'], ['pa', 'Fiyat: artan'], ['pd', 'Fiyat: azalan'], ['y', 'En yeni model'], ['n', 'En yeni ilan']], val: P.get('sort') || 'd', req: false })}
+        ${T.field('sort', 'Sırala', { opts: [['o', 'Önerilen'], ['d', 'En büyük fark'], ['pa', 'Fiyat: artan'], ['pd', 'Fiyat: azalan'], ['y', 'En yeni model'], ['n', 'En yeni ilan']], val: P.get('sort') || 'o', req: false })}
       </form>
       <p class="muted small" id="h-count" aria-live="polite"></p>
       <div class="cars" id="h-list"></div>
@@ -684,12 +684,12 @@ T.pages['404'] = () => simple('Sayfa bulunamadı', 'Aradığın sayfa taşınmı
       const v = formData(f); const q = norm(v.q || '').trim();
       list = all.filter(c => (!type || c.damage.type === type) && (!v.brand || c.brand === v.brand) && (!v.city || c.city === v.city) && (v.runs === '' || v.runs == null || String(+c.damage.runs) === v.runs)
         && (!q || q.split(/\s+/).every(w => norm(`${c.brand} ${c.model} ${c.trim || ''} ${c.body} ${c.city} ${c.damage.label}`).includes(w))));
-      const s = { d: (a, b) => pct(b) - pct(a), pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price, y: (a, b) => b.year - a.year, n: (a, b) => (b.listedAt || 0) - (a.listedAt || 0) }[v.sort || 'd'];
-      list.sort(s); n = 24;
+      const s = { o: (a, b) => (b.listedAt || 0) - (a.listedAt || 0), d: (a, b) => pct(b) - pct(a), pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price, y: (a, b) => b.year - a.year, n: (a, b) => (b.listedAt || 0) - (a.listedAt || 0) }[v.sort || 'o'];
+      list.sort(s); if ((v.sort || 'o') === 'o') { const by = {}; list.forEach(c => (by[c.damage.type] = by[c.damage.type] || []).push(c)); const q = Object.values(by), out = []; const W = { hasarli: 3, agir: 2, dolu: 2, motor: 2, sel: 1, yanik: 1 }; while (q.some(x => x.length)) for (const x of q) for (let k = 0; k < (W[x[0]?.damage.type] || 1) && x.length; k++) out.push(x.shift()); list = out; } n = 24;
       $('#h-count').textContent = `${num(list.length)} hasarlı ilan`;
       $$('[data-dt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dt === type));
       draw();
-      const p = new URLSearchParams(Object.entries({ ...v, tur: type, sort: v.sort === 'd' ? '' : v.sort }).filter(([, x]) => x)); history.replaceState(null, '', p.toString() ? '?' + p : location.pathname);
+      const p = new URLSearchParams(Object.entries({ ...v, tur: type, sort: v.sort === 'o' ? '' : v.sort }).filter(([, x]) => x)); history.replaceState(null, '', p.toString() ? '?' + p : location.pathname);
     };
     f.addEventListener('input', run); f.addEventListener('change', run);
     $('.dmg-chips').onclick = e => { const b = e.target.closest('[data-dt]'); if (b) { type = b.dataset.dt; run(); } };

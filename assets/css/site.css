@@ -1804,3 +1804,10 @@ img.ok~.trp-ov{opacity:1}
 .pa-me{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:#2B3CFF;border:3px solid #fff;box-shadow:0 1px 4px #0b153340;transform:translate(-50%,-50%)}
 .pa-scale{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
 .pa-scale span:nth-child(2){font-weight:700;color:var(--ink)}
+@media (max-width:560px){
+ .bk-row{grid-template-columns:1fr 118px;gap:8px 10px;padding:12px}
+ .bk-name{grid-column:1}.bk-rate{grid-column:2;grid-row:1}.bk-rate .input{height:40px;font-size:15px}
+ .bk-pay{grid-column:1/-1}.bk-pay:has(small:only-child){display:none}
+ .bk-links{grid-column:1/-1}.bk-links .btn{min-height:34px;padding:6px 12px;font-size:13px}
+ .bk-name .bk-ini{width:34px;height:34px}
+}

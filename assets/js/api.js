@@ -205,6 +205,10 @@ T.ext = (() => {
   /* Döviz & altın — önce Truncgil Finans (Türkiye piyasası), olmazsa Frankfurter (ECB) */
   const trNum = v => typeof v === 'number' ? v : parseFloat(String(v || '').replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
   async function fx() {
+    try { const r = await fxLive(); try { localStorage.setItem('tasitim.fxData', JSON.stringify({ r, t: Date.now() })); } catch {} return r; }
+    catch (e) { let c = null; try { c = JSON.parse(localStorage.getItem('tasitim.fxData')); } catch {} if (c && c.r && Date.now() - c.t < 7 * 864e5) return { ...c.r, stale: true }; throw e; }
+  }
+  async function fxLive() {
     const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] != null && !isNaN(trNum(o[k]))) return trNum(o[k]); return NaN; };
     for (const url of ['https://finans.truncgil.com/v4/today.json', 'https://finans.truncgil.com/today.json']) {
       try {
